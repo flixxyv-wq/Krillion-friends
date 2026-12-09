@@ -64,19 +64,47 @@ function publicRoom(room) {
   };
 }
 function emitRoom(room) { io.to(room.code).emit("room:update", publicRoom(room)); }
+// Approximate answer popularity reference, grouped by question. Lower popularity = rarer answer.
+const COMMON_ANSWERS = {
+  0: ["shark","dolphin","whale","octopus","jellyfish","crab","seal","turtle","fish","squid"],
+  1: ["france","germany","italy","spain","england","united kingdom","portugal","greece","netherlands","ireland"],
+  2: ["apple","banana","orange","strawberry","grape","watermelon","pineapple","mango","pear","peach"],
+  3: ["ghost","spider","skeleton","coffin","bat","cobweb","witch","blood","zombie"],
+  4: ["harry potter","mickey mouse","superman","batman","sherlock holmes","spider man","spongebob","shrek"],
+  5: ["guitar","piano","drums","violin","flute","trumpet","saxophone"],
+  6: ["bird","plane","airplane","butterfly","helicopter","bee","kite"],
+  7: ["paris","new york","london","tokyo","rome","barcelona","los angeles","sydney"],
+  8: ["burger","pizza","sandwich","hot dog","taco","chips","apple","fried chicken"],
+  9: ["moon","sun","stars","planet","mars","earth","comet","asteroid","black hole"],
+  10: ["dragon","unicorn","mermaid","phoenix","griffin","centaur","fairy"],
+  11: ["football","soccer","basketball","tennis","cricket","rugby","golf"],
+  12: ["coins","stamps","pokemon cards","rocks","shoes","comics"," figures"],
+  13: ["rain","snow","sunshine","wind","thunderstorm","fog","hail"],
+  14: ["knife","fork","spoon","plate","cup","fridge","kettle","pan"],
+  15: ["comedy","horror","action","romance","thriller","sci fi","science fiction"],
+  16: ["eagle","pigeon","crow","sparrow","robin","owl","parrot","penguin"],
+  17: ["ice","snow","ice cream","water","milk","fridge","winter"],
+  18: ["teacher","doctor","nurse","police officer","chef","builder","firefighter"],
+  19: ["sand","sea","shell","crab","seagull","fish","suncream","towel"]
+};
+function answerRarity(questionIndex, answer) {
+  const key = norm(answer);
+  if (!key) return 0;
+  const common = COMMON_ANSWERS[questionIndex] || [];
+  if (common.includes(key)) return 18;
+  // Longer, specific answers tend to be less frequently submitted. This is a
+  // fallback estimate until a larger shared answer-frequency dataset is connected.
+  const words = key.split(" ").filter(Boolean);
+  const specificity = Math.min(22, Math.max(0, (words.length - 1) * 8) + Math.max(0, key.length - 10));
+  return Math.min(95, 62 + specificity);
+}
 function finishRound(room) {
   if (!room || room.phase !== "playing") return;
   room.phase = "results";
-  const counts = new Map();
   for (const p of room.players) {
-    const key = norm(p.answer);
-    if (key) counts.set(key, (counts.get(key) || 0) + 1);
-  }
-  for (const p of room.players) {
-    const key = norm(p.answer);
-    const matches = key ? counts.get(key) : 0;
-    // Rarity is measured within this private room: answers nobody else gave score most.
-    p.roundPoints = matches === 1 ? 100 : matches > 1 ? Math.max(10, Math.round(100 / matches)) : 0;
+    p.roundPoints = p.answer ? answerRarity((room.questionOffset + room.roundIndex) % QUESTIONS.length, p.answer) : 0;
+    room.players.filter(other => other.id !== p.id && norm(other.answer) === norm(p.answer) && p.answer)
+      .forEach(() => { p.roundPoints = Math.max(5, p.roundPoints - 10); });
     p.score += p.roundPoints;
   }
   emitRoom(room);
@@ -120,7 +148,11 @@ io.on("connection", socket => {
     if (!room) return cb({ ok: false, error: "Room not found. Check the code and try again." });
     if (room.phase !== "lobby") return cb({ ok: false, error: "This game has already started." });
     if (room.players.length >= MAX_PLAYERS) return cb({ ok: false, error: "This room is full (8 players maximum)." });
-    const player = { id: socket.id, name: clean(name, 18) || "Player", score: 0, answer: "", roundPoints: 0 };
+    const playerName = clean(name, 18) || "Player";
+    if (room.players.some(p => p.name.toLocaleLowerCase() === playerName.toLocaleLowerCase())) {
+      return cb({ ok: false, error: "That username is already taken in this room. Choose another." });
+    }
+    const player = { id: socket.id, name: playerName, score: 0, answer: "", roundPoints: 0 };
     room.players.push(player);
     socket.join(roomCode);
     cb({ ok: true, code: roomCode, state: publicRoom(room) });
