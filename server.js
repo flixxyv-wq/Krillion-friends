@@ -21,7 +21,18 @@ const MIN_ROUNDS = 1, MAX_ROUNDS = 50;
 const MIN_ROUND_SECONDS = 15, MAX_ROUND_SECONDS = 180;
 const QUESTION_TOPICS = ["ocean animals","land animals","birds","insects","reptiles","amphibians","mythical creatures","dog breeds","cat breeds","sea creatures","European countries","Asian countries","African countries","capital cities","islands","mountain ranges","rivers","famous landmarks","ancient civilisations","world festivals","fruits","vegetables","desserts","breakfast foods","street foods","pasta dishes","pizza toppings","sandwich fillings","spices","soft drinks","musical instruments","music genres","dance styles","board games","card games","video game genres","outdoor hobbies","indoor hobbies","collectables","superheroes","villains","fantasy characters","detective characters","animated characters","film genres","film settings","book genres","fairy tales","science fiction ideas","jobs","school subjects","sports","Olympic events","team sports","extreme sports","fitness activities","ways to travel","vehicles","things at an airport","kitchen appliances","garden tools","office supplies","school supplies","things in a bathroom","things in a bedroom","things in a garage","things in a toolbox","types of clothing","fashion accessories","weather events","natural disasters","space objects","planets and moons","constellations","scientific discoveries","inventions","renewable energy sources","materials","building styles","things at a beach","things in a forest","things in a desert","things in a museum","things at a fairground","things at a wedding","things at a birthday party","things on a farm","things in a supermarket","things in a library","colours","shapes","textures","smells","sounds","things that float","things that glow","things that melt","things that grow","things people fear","things in a city"];
 const QUESTION_TEMPLATES = ["Name a type of {topic}.","Name something you might associate with {topic}.","Name something you could see in or around {topic}.","Name something people use for {topic}.","Name something famous connected with {topic}.","Name something you might find while exploring {topic}.","Name something that belongs in the world of {topic}.","Name something people often talk about when discussing {topic}.","Name an unusual example of {topic}.","Name something that would make {topic} more interesting."];
-const QUESTIONS = QUESTION_TOPICS.flatMap(topic => QUESTION_TEMPLATES.map(template => template.replaceAll("{topic}", topic)));
+const GENERATED_QUESTIONS = QUESTION_TOPICS.flatMap(topic => QUESTION_TEMPLATES.map(template => template.replaceAll("{topic}", topic)));
+const ORIGINAL_QUESTIONS = [
+  "Name an animal that lives in the ocean.", "Name a country in Europe.", "Name a fruit.",
+  "Name something you might find in a haunted house.", "Name a famous fictional character.",
+  "Name an instrument.", "Name something that flies.", "Name a city outside the United Kingdom.",
+  "Name a food you can eat with your hands.", "Name something found in space.",
+  "Name a mythical creature.", "Name a sport.", "Name something you might collect.",
+  "Name a type of weather.", "Name an object you might find in a kitchen.",
+  "Name a movie genre.", "Name a bird.", "Name something that is usually cold.",
+  "Name a job.", "Name something you might see at the beach."
+];
+const QUESTIONS = [...ORIGINAL_QUESTIONS, ...GENERATED_QUESTIONS];
 
 const rooms = new Map();
 function shuffle(items) { for (let i=items.length-1;i>0;i--) { const j=crypto.randomInt(i+1); [items[i],items[j]]=[items[j],items[i]]; } return items; }
