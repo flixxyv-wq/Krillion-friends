@@ -15,33 +15,16 @@ app.get("/", (_req, res) => res.sendFile(path.join(publicDir, "index.html")));
 app.get("/health", (_req, res) => res.json({ ok: true }));
 
 const MAX_PLAYERS = 8;
-const ROUNDS = 5;
-const ROUND_MS = 45_000;
-
-const QUESTIONS = [
-  "Name an animal that lives in the ocean.",
-  "Name a country in Europe.",
-  "Name a fruit.",
-  "Name something you might find in a haunted house.",
-  "Name a famous fictional character.",
-  "Name an instrument.",
-  "Name something that flies.",
-  "Name a city outside the United Kingdom.",
-  "Name a food you can eat with your hands.",
-  "Name something found in space.",
-  "Name a mythical creature.",
-  "Name a sport.",
-  "Name something you might collect.",
-  "Name a type of weather.",
-  "Name an object you might find in a kitchen.",
-  "Name a movie genre.",
-  "Name a bird.",
-  "Name something that is usually cold.",
-  "Name a job.",
-  "Name something you might see at the beach."
-];
+const DEFAULT_ROUNDS = 5;
+const DEFAULT_ROUND_SECONDS = 45;
+const MIN_ROUNDS = 1, MAX_ROUNDS = 50;
+const MIN_ROUND_SECONDS = 15, MAX_ROUND_SECONDS = 180;
+const QUESTION_TOPICS = ["ocean animals","land animals","birds","insects","reptiles","amphibians","mythical creatures","dog breeds","cat breeds","sea creatures","European countries","Asian countries","African countries","capital cities","islands","mountain ranges","rivers","famous landmarks","ancient civilisations","world festivals","fruits","vegetables","desserts","breakfast foods","street foods","pasta dishes","pizza toppings","sandwich fillings","spices","soft drinks","musical instruments","music genres","dance styles","board games","card games","video game genres","outdoor hobbies","indoor hobbies","collectables","superheroes","villains","fantasy characters","detective characters","animated characters","film genres","film settings","book genres","fairy tales","science fiction ideas","jobs","school subjects","sports","Olympic events","team sports","extreme sports","fitness activities","ways to travel","vehicles","things at an airport","kitchen appliances","garden tools","office supplies","school supplies","things in a bathroom","things in a bedroom","things in a garage","things in a toolbox","types of clothing","fashion accessories","weather events","natural disasters","space objects","planets and moons","constellations","scientific discoveries","inventions","renewable energy sources","materials","building styles","things at a beach","things in a forest","things in a desert","things in a museum","things at a fairground","things at a wedding","things at a birthday party","things on a farm","things in a supermarket","things in a library","colours","shapes","textures","smells","sounds","things that float","things that glow","things that melt","things that grow","things people fear","things in a city"];
+const QUESTION_TEMPLATES = ["Name a type of {topic}.","Name something you might associate with {topic}.","Name something you could see in or around {topic}.","Name something people use for {topic}.","Name something famous connected with {topic}.","Name something you might find while exploring {topic}.","Name something that belongs in the world of {topic}.","Name something people often talk about when discussing {topic}.","Name an unusual example of {topic}.","Name something that would make {topic} more interesting."];
+const QUESTIONS = QUESTION_TOPICS.flatMap(topic => QUESTION_TEMPLATES.map(template => template.replaceAll("{topic}", topic)));
 
 const rooms = new Map();
+function shuffle(items) { for (let i=items.length-1;i>0;i--) { const j=crypto.randomInt(i+1); [items[i],items[j]]=[items[j],items[i]]; } return items; }
 const clean = (s, max = 24) => String(s || "").trim().replace(/[<>]/g, "").slice(0, max);
 const norm = s => String(s || "").toLocaleLowerCase().normalize("NFKD")
   .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
@@ -54,7 +37,8 @@ function code() {
 function publicRoom(room) {
   return {
     code: room.code, hostId: room.hostId, phase: room.phase,
-    round: room.roundIndex + 1, totalRounds: ROUNDS,
+    round: room.roundIndex + 1, totalRounds: room.totalRounds,
+    roundDurationSeconds: room.roundDurationSeconds,
     question: room.question, endsAt: room.endsAt,
     players: room.players.map(p => ({
       id: p.id, name: p.name, score: p.score,
@@ -111,7 +95,7 @@ function finishRound(room) {
 }
 function startRound(room) {
   room.roundIndex++;
-  if (room.roundIndex >= ROUNDS) {
+  if (room.roundIndex >= room.totalRounds) {
     room.phase = "finished";
     room.question = "Dive complete!";
     room.endsAt = null;
@@ -119,12 +103,12 @@ function startRound(room) {
     return;
   }
   room.phase = "playing";
-  room.question = QUESTIONS[(room.questionOffset + room.roundIndex) % QUESTIONS.length];
-  room.endsAt = Date.now() + ROUND_MS;
+  room.question = room.questionDeck[room.roundIndex];
+  room.endsAt = Date.now() + room.roundDurationSeconds * 1000;
   room.players.forEach(p => { p.answer = ""; p.roundPoints = 0; });
   emitRoom(room);
   clearTimeout(room.timer);
-  room.timer = setTimeout(() => finishRound(room), ROUND_MS);
+  room.timer = setTimeout(() => finishRound(room), room.roundDurationSeconds * 1000);
 }
 io.on("connection", socket => {
   socket.on("room:create", ({ name } = {}, cb = () => {}) => {
@@ -134,7 +118,8 @@ io.on("connection", socket => {
     const room = {
       code: roomCode, hostId: socket.id, players: [player], phase: "lobby",
       roundIndex: -1, question: "", endsAt: null,
-      questionOffset: crypto.randomInt(0, QUESTIONS.length), timer: null
+      totalRounds: DEFAULT_ROUNDS, roundDurationSeconds: DEFAULT_ROUND_SECONDS,
+      questionDeck: shuffle([...QUESTIONS]).slice(0, DEFAULT_ROUNDS), timer: null
     };
     rooms.set(roomCode, room);
     socket.join(roomCode);
@@ -159,12 +144,24 @@ io.on("connection", socket => {
     emitRoom(room);
   });
 
+  socket.on("room:settings", ({ code: roomCode, totalRounds, roundDurationSeconds } = {}, cb = () => {}) => {
+    const room = rooms.get(clean(roomCode, 6).toUpperCase());
+    if (!room) return cb?.({ ok: false, error: "Room not found." });
+    if (room.hostId !== socket.id) return cb?.({ ok: false, error: "Only the host can change settings." });
+    if (room.phase !== "lobby") return cb?.({ ok: false, error: "Settings are locked after the game starts." });
+    const rounds=Number(totalRounds), seconds=Number(roundDurationSeconds);
+    if (!Number.isInteger(rounds)||rounds<MIN_ROUNDS||rounds>MAX_ROUNDS||!Number.isInteger(seconds)||seconds<MIN_ROUND_SECONDS||seconds>MAX_ROUND_SECONDS) return cb?.({ok:false,error:"Choose 1–50 questions and 15–180 seconds per question."});
+    room.totalRounds=rounds; room.roundDurationSeconds=seconds; room.questionDeck=shuffle([...QUESTIONS]).slice(0,rounds);
+    cb?.({ok:true}); emitRoom(room);
+  });
+
   socket.on("game:start", ({ code: roomCode } = {}, cb = () => {}) => {
     const room = rooms.get(clean(roomCode, 6).toUpperCase());
     if (!room) return cb?.({ ok: false, error: "Room not found." });
     if (room.hostId !== socket.id) return cb?.({ ok: false, error: "Only the host can start." });
     if (room.phase !== "lobby" || room.players.length < 2) return cb?.({ ok: false, error: "You need at least 2 players in the lobby." });
     room.roundIndex = -1;
+    room.questionDeck = shuffle([...QUESTIONS]).slice(0, room.totalRounds);
     room.players.forEach(p => { p.score = 0; });
     startRound(room);
     cb?.({ ok: true });
