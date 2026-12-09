@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#061c2b">
+<title>Krillion Friends</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#061722;--panel:#0b2635;--panel2:#103344;--line:#1c4859;--text:#effbff;--muted:#91b5c1;--cyan:#5de1d0;--gold:#ffd77a;--red:#ff8e86}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#17475a 0,transparent 48%),linear-gradient(180deg,#071e2b,#04131d);color:var(--text);font-family:Outfit,system-ui,sans-serif}
+button,input{font:inherit}button{cursor:pointer;border:0}.shell{max-width:1080px;margin:auto;padding:28px 20px 60px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:34px}.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.13em;font-size:19px}.logo{width:42px;height:42px;border:1px solid #387083;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#164b5d,#092635);font-size:23px;box-shadow:0 0 30px #3ad9d022}.tag{font:11px 'DM Mono';letter-spacing:.12em;color:var(--cyan);border:1px solid #28616a;padding:7px 10px;border-radius:99px}.hero{text-align:center;margin:48px 0 30px}.eyebrow{font:11px 'DM Mono';color:var(--cyan);letter-spacing:.24em;text-transform:uppercase}.hero h1{font-size:clamp(42px,8vw,76px);line-height:.98;letter-spacing:-.055em;margin:14px 0}.hero h1 span{color:var(--cyan)}.sub{color:var(--muted);font-size:16px}.panel{background:linear-gradient(145deg,#0d2c3c,#09212e);border:1px solid var(--line);border-radius:22px;padding:25px;box-shadow:0 20px 60px #0003}.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:760px;margin:30px auto}.panel h2{margin:0 0 7px;font-size:22px}.panel p{margin:0 0 18px;color:var(--muted);font-size:14px}.field{width:100%;background:#061a26;border:1px solid #285163;border-radius:12px;padding:14px 15px;color:white;outline:none;margin:7px 0 12px}.field:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #5de1d022}.btn{padding:13px 18px;border-radius:12px;font-weight:700;transition:.15s}.btn.primary{background:var(--cyan);color:#04232a}.btn.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}.btn.secondary{background:#153c4d;color:#e8faff;border:1px solid #2b5a6a}.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}.wide{width:100%}.hint{font-size:12px;color:var(--muted);margin-top:10px}.error{color:var(--red);font-size:13px;min-height:18px}.hidden{display:none!important}.room-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:18px}.room-code{font:500 22px 'DM Mono';letter-spacing:.18em;color:var(--gold);background:#1a3440;border:1px dashed #8d7849;padding:10px 14px;border-radius:12px}.players{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}.player{background:#0a202c;border:1px solid #1b4352;border-radius:14px;padding:14px;min-height:78px}.player .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.player .meta{font:11px 'DM Mono';color:var(--muted);margin-top:7px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--cyan);margin-right:6px}.question{font-size:clamp(25px,5vw,42px);font-weight:700;line-height:1.1;letter-spacing:-.035em;margin:14px 0 24px}.gamebar{display:flex;justify-content:space-between;color:var(--muted);font:12px 'DM Mono';text-transform:uppercase;letter-spacing:.1em}.timer{color:var(--gold)}.answer-row{display:flex;gap:10px}.answer-row .field{margin:0;flex:1}.status{color:var(--cyan);font-size:13px;margin-top:12px;min-height:18px}.score-list{display:flex;flex-direction:column;gap:8px;margin:16px 0}.score-row{display:flex;align-items:center;justify-content:space-between;background:#0a202c;border:1px solid #1b4352;padding:13px 15px;border-radius:12px}.score-row strong{font:500 15px 'DM Mono';color:var(--gold)}.footer{text-align:center;color:#638795;font:11px 'DM Mono';margin-top:36px}.rules{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:25px}.rules span:before{content:"✦";color:var(--cyan);margin-right:7px}
+@media(max-width:650px){.home-grid{grid-template-columns:1fr}.players{grid-template-columns:repeat(2,1fr)}.panel{padding:19px}.room-head{align-items:flex-start;flex-direction:column}.answer-row{flex-direction:column}.top{margin-bottom:18px}.hero{margin:30px 0 22px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top"><div class="brand"><div class="logo">✦</div> KRILLION <span style="color:var(--cyan)">FRIENDS</span></div><div class="tag">PRIVATE MULTIPLAYER</div></header>
+<section id="home">
+ <div class="hero"><div class="eyebrow">THE DEEPER YOU DIVE, THE RARER THE FIND</div><h1>Find the <span>rare</span> one.</h1><div class="sub">A word-hunting showdown for you and your friends.</div></div>
+ <div class="home-grid">
+  <div class="panel"><h2>Create a room</h2><p>Start a private lobby and invite up to 7 friends.</p><input id="hostName" class="field" maxlength="18" placeholder="Your player name"><button id="createBtn" class="btn primary wide">Create private room ↗</button></div>
+  <div class="panel"><h2>Join your friends</h2><p>Enter the six-character room code shared by the host.</p><input id="joinName" class="field" maxlength="18" placeholder="Your player name"><input id="joinCode" class="field" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase;font-family:'DM Mono';letter-spacing:.15em"><button id="joinBtn" class="btn secondary wide">Join room →</button></div>
+ </div><div id="homeError" class="error" style="text-align:center"></div>
+ <div class="rules"><span>2–8 players</span><span>5 rounds</span><span>45 seconds per answer</span><span>Rarest in your room wins</span></div>
+</section>
+<section id="room" class="hidden">
+ <div class="room-head"><div><div class="eyebrow" id="phaseLabel">LOBBY</div><h2 id="roomTitle" style="font-size:30px;margin:5px 0">Waiting for players</h2><div class="sub" id="roomSub">Share the code with your friends.</div></div><div class="room-code" id="roomCode">------</div></div>
+ <div id="lobbyPanel" class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Players in the lobby</h2><span id="playerCount" class="tag">1 / 8</span></div><div id="lobbyPlayers" class="players"></div><button id="startBtn" class="btn primary wide" disabled>Start game (need 2 players)</button><div id="hostHint" class="hint">You are the host. Start when everyone has joined.</div></div>
+ <div id="gamePanel" class="panel hidden">
+  <div class="gamebar"><span id="roundLabel">ROUND 1 / 5</span><span id="timer" class="timer">45s remaining</span></div>
+  <div class="question" id="question">Name something...</div>
+  <div id="answerArea"><div class="answer-row"><input id="answerInput" class="field" maxlength="60" placeholder="Your rarest answer..." autocomplete="off"><button id="submitBtn" class="btn primary">Lock it in</button></div><div id="answerStatus" class="status">One answer per round. Make it count.</div></div>
+  <div id="resultsArea" class="hidden"><div class="eyebrow">ROUND REVEAL</div><div id="roundScores" class="score-list"></div><button id="nextBtn" class="btn primary wide hidden">Next round →</button><div id="waitingHost" class="hint">Waiting for the host to start the next round...</div></div>
+ </div>
+ <button id="leaveBtn" class="btn secondary" style="margin-top:14px">Leave room</button>
+</section>
+<div class="footer">KRILLION FRIENDS EDITION · MADE FOR YOUR CREW</div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+const $ = id => document.getElementById(id);
+let myId = null, roomCode = null, roomState = null, tick = null;
+socket.on("connect", () => { myId = socket.id; });
+function showError(message){ $("homeError").textContent = message || ""; }
+function enterRoom(code,state){
+ roomCode=code; $("home").classList.add("hidden"); $("room").classList.remove("hidden");
+ $("roomCode").textContent=code; render(state);
+}
+function render(state){
+ roomState=state; if(!state)return;
+ $("roomCode").textContent=state.code;
+ $("playerCount").textContent=`${state.players.length} / 8`;
+ const isHost=state.hostId===myId;
+ $("lobbyPlayers").innerHTML=state.players.map((p,i)=>`<div class="player"><div class="name">${escapeHtml(p.name)} ${p.id===state.hostId?"♛":""}</div><div class="meta">${p.id===myId?"YOU · ":""}${p.submitted?"ANSWER LOCKED":"READY"}</div></div>`).join("");
+ $("startBtn").disabled=!isHost || state.players.length<2;
+ $("startBtn").textContent=state.players.length<2?"Waiting for 2 players…":(isHost?"Start game →":"Waiting for host…");
+ $("hostHint").textContent=isHost?"You are the host. Start when everyone has joined.":"The host will start the game when everyone is ready.";
+ $("lobbyPanel").classList.toggle("hidden",state.phase!=="lobby");
+ $("gamePanel").classList.toggle("hidden",state.phase==="lobby");
+ if(state.phase==="lobby"){ $("phaseLabel").textContent="PRIVATE LOBBY"; $("roomTitle").textContent="Waiting for players"; $("roomSub").textContent="Share the room code with your friends."; return; }
+ $("phaseLabel").textContent=state.phase==="playing"?"LIVE ROUND":state.phase==="finished"?"GAME COMPLETE":"ROUND RESULTS";
+ $("roomTitle").textContent=state.phase==="finished"?"The dive is complete":`Round ${Math.min(state.round,state.totalRounds)}`;
+ $("roomSub").textContent=state.phase==="playing"?"Find an answer nobody else will think of.":"See who found the rarest answer.";
+ $("roundLabel").textContent=`ROUND ${Math.min(state.round,state.totalRounds)} / ${state.totalRounds}`;
+ $("question").textContent=state.question;
+ if(state.phase==="playing"){
+  $("answerArea").classList.remove("hidden"); $("resultsArea").classList.add("hidden");
+  const me=state.players.find(p=>p.id===myId);
+  if(me?.submitted){$("answerInput").disabled=true;$("submitBtn").disabled=true;$("answerStatus").textContent="Locked in! Waiting for the other players…";}
+  else{$("answerInput").disabled=false;$("submitBtn").disabled=false;$("answerStatus").textContent="One answer per round. Make it count.";}
+  updateTimer(state.endsAt);
+ } else {
+  clearInterval(tick); $("timer").textContent=state.phase==="finished"?"FINAL SCORES":"ROUND COMPLETE";
+  $("answerArea").classList.add("hidden"); $("resultsArea").classList.remove("hidden");
+  const sorted=[...state.players].sort((a,b)=>(b.roundPoints||0)-(a.roundPoints||0)||b.score-a.score);
+  $("roundScores").innerHTML=sorted.map((p,i)=>`<div class="score-row"><div><div style="font-weight:600">${i===0&&p.roundPoints>0?"✦ ":""}${escapeHtml(p.name)}</div><div class="hint">${escapeHtml(p.answer||"No answer")}</div><div class="hint">Total: ${p.score} pts</div></div><strong>+${p.roundPoints||0}</strong></div>`).join("");
+  $("nextBtn").classList.toggle("hidden",!isHost||state.phase==="finished");
+  $("nextBtn").textContent=state.round>=state.totalRounds?"See final results →":"Next round →";
+  $("waitingHost").classList.toggle("hidden",isHost||state.phase==="finished");
+  if(state.phase==="finished"){
+   const winner=[...state.players].sort((a,b)=>b.score-a.score)[0];
+   $("question").textContent=winner?`${winner.name} takes the crown!`:"Dive complete!";
+   $("roundScores").innerHTML=[...state.players].sort((a,b)=>b.score-a.score).map((p,i)=>`<div class="score-row"><div><div style="font-weight:700">${i+1}. ${escapeHtml(p.name)} ${i===0?"👑":""}</div><div class="hint">${p.score} total points</div></div><strong>${p.score}</strong></div>`).join("");
+  }
+ }
+}
+function updateTimer(endsAt){
+ clearInterval(tick);
+ const update=()=>{const left=Math.max(0,Math.ceil((endsAt-Date.now())/1000));$("timer").textContent=`${left}s remaining`;$("timer").style.color=left<=10?"var(--red)":"var(--gold)";};
+ update();tick=setInterval(update,250);
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("createBtn").onclick=()=>{showError("");socket.emit("room:create",{name:$("hostName").value},r=>{if(r.ok)enterRoom(r.code,r.state);else showError(r.error);});};
+$("joinBtn").onclick=()=>{showError("");socket.emit("room:join",{name:$("joinName").value,code:$("joinCode").value},r=>{if(r.ok)enterRoom(r.code,r.state);else showError(r.error);});};
+$("joinCode").addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6));
+$("startBtn").onclick=()=>socket.emit("game:start",{code:roomCode},r=>{if(!r.ok)showError(r.error);});
+$("submitBtn").onclick=submitAnswer;
+$("answerInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitAnswer();});
+function submitAnswer(){socket.emit("answer:submit",{code:roomCode,answer:$("answerInput").value},r=>{if(r.ok){$("answerInput").value="";$("answerInput").disabled=true;$("submitBtn").disabled=true;$("answerStatus").textContent="Locked in! Waiting for the other players…";}else $("answerStatus").textContent=r.error;});}
+$("nextBtn").onclick=()=>socket.emit("game:next",{code:roomCode},r=>{if(!r.ok)$("waitingHost").textContent=r.error;});
+$("leaveBtn").onclick=()=>{location.reload();};
+socket.on("room:update",state=>{if(roomCode===state.code)render(state);});
+socket.on("disconnect",()=>{if(roomCode)$("roomSub").textContent="Connection lost. Reconnecting…";});
+</script>
+</body></html>
