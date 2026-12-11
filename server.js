@@ -83,13 +83,13 @@ const RARITY_TIERS = [
 function scoreAnswer(answer, players) {
   const key = norm(answer);
   if (!key) return { ...RARITY_TIERS[0], points: 0 };
-  const others = players.filter(p => p.answer && norm(p.answer) === key).length;
+  const duplicates = Math.max(0, players.filter(p => p.answer && norm(p.answer) === key).length - 1);
   const words = key.split(" ").filter(Boolean);
   let specificity = Math.max(0, words.length - 1);
   if (key.length >= 9) specificity++;
   if (key.length >= 15) specificity++;
   if (key.length >= 23) specificity++;
-  specificity += others === 0 ? 1 : -2;
+  specificity += duplicates === 0 ? 1 : -2;
   const index = Math.max(0, Math.min(RARITY_TIERS.length - 1, specificity));
   return { ...RARITY_TIERS[index] };
 }
