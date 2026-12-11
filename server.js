@@ -81,7 +81,10 @@ function adminAuth(req,res,next){
 app.get("/api/admin/me",adminAuth,(_req,res)=>res.json({ok:true,isAdmin:true}));
 app.get("/api/admin/users",adminAuth,async(_req,res)=>{
  const r=await pool.query("SELECT id,username,coins,wins,games,owned_cosmetics FROM krill_users ORDER BY username_key LIMIT 250");
- res.json({users:r.rows.map(u=>({id:String(u.id),username:u.username,coins:u.coins,wins:u.wins,games:u.games,ownedCosmetics:u.owned_cosmetics}))});
+ const ownerSockets=[...io.sockets.sockets.values()].filter(sock=>sock.userId===String(req.user.id));
+ const ids=new Set(ownerSockets.map(sock=>sock.id));
+ const guests=[...rooms.values()].filter(room=>room.players.some(p=>ids.has(p.id))).flatMap(room=>room.players.filter(p=>!p.userId).map(p=>({id:p.id,username:p.name||p.username||"Guest",guest:true,target:"guest:"+p.id})));
+ res.json({users:r.rows.map(u=>({id:String(u.id),username:u.username,coins:u.coins,wins:u.wins,games:u.games,ownedCosmetics:u.owned_cosmetics})),guests});
 });
 app.post("/api/admin/coins",adminAuth,async(req,res)=>{
  const username=String(req.body.username||"").trim().toLowerCase(),amount=Number(req.body.amount),mode=req.body.mode;
@@ -115,6 +118,15 @@ app.post("/api/admin/rarity",adminAuth,async(req,res)=>{
  const username=String(req.body.username||"").trim().toLowerCase(),rarity=String(req.body.rarity||"");
  const valid=["Common","Uncommon","Rare","Epic","Legendary","Mythic","Eternal","Divine","Mystery"];
  if(!username||!valid.includes(rarity))return res.status(400).json({error:"Choose a player and a valid rarity."});
+ if(req.body.guestId){
+ const ownerIds=new Set([...io.sockets.sockets.values()].filter(sock=>sock.userId===String(req.user.id)).map(sock=>sock.id));
+ const guestId=String(req.body.guestId);
+ const room=[...rooms.values()].find(r=>r.players.some(p=>ownerIds.has(p.id))&&r.players.some(p=>p.id===guestId&&!p.userId));
+ const guest=room&&io.sockets.sockets.get(guestId);
+ if(!guest)return res.status(404).json({error:"Guest is no longer in your room."});
+ const chosen=rarity==="Mystery"?valid[Math.floor(Math.random()*8)]:rarity;guest.emit("admin:rarity",{rarity:chosen,answer:"A surprise from the Admin!",points:0,adminTriggered:true});
+ return res.json({ok:true,sentTo:1});
+ }
  const target=await pool.query("SELECT id,username FROM krill_users WHERE username_key=$1",[username]);
  if(!target.rowCount)return res.status(404).json({error:"Player account not found."});
  const sockets=[...io.sockets.sockets.values()].filter(sock=>sock.userId===String(target.rows[0].id));
@@ -127,6 +139,15 @@ app.post("/api/admin/motivation",adminAuth,async(req,res)=>{
  const username=String(req.body.username||"").trim().toLowerCase(),message=String(req.body.message||"").trim().slice(0,180);
  if(!username||!message)return res.status(400).json({error:"Choose a player and enter a message (up to 180 characters)."});
  if(username===req.user.username_key)return res.status(400).json({error:"Motivation messages can only be sent to an opponent."});
+ if(req.body.guestId){
+ const ownerIds=new Set([...io.sockets.sockets.values()].filter(sock=>sock.userId===String(req.user.id)).map(sock=>sock.id));
+ const guestId=String(req.body.guestId);
+ const room=[...rooms.values()].find(r=>r.players.some(p=>ownerIds.has(p.id))&&r.players.some(p=>p.id===guestId&&!p.userId));
+ const guest=room&&io.sockets.sockets.get(guestId);
+ if(!guest)return res.status(404).json({error:"Guest is no longer in your room."});
+ guest.emit("admin:motivation",{message,from:"Krill Buddy"});
+ return res.json({ok:true,sentTo:1});
+ }
  const target=await pool.query("SELECT id,username FROM krill_users WHERE username_key=$1",[username]);
  if(!target.rowCount)return res.status(404).json({error:"Player account not found."});
  const sockets=[...io.sockets.sockets.values()].filter(sock=>sock.userId===String(target.rows[0].id));
