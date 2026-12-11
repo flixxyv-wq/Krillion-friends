@@ -199,7 +199,8 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;ba
 </section>
 <section id="room" class="hidden">
  <div class="room-head"><div><div class="eyebrow" id="phaseLabel">LOBBY</div><h2 id="roomTitle" style="font-size:30px;margin:5px 0">Waiting for players</h2><div class="sub" id="roomSub">Share the code with your friends.</div></div><div class="room-code" id="roomCode">------</div></div>
- <div id="lobbyPanel" class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Players in the lobby</h2><span id="playerCount" class="tag">1 / 8</span></div><div id="lobbyPlayers" class="players"></div><div id="settingsPanel" class="settings-panel"><h2>Customise match</h2><div class="settings-grid"><label class="setting-label">Time per question<select id="timeSetting" class="field"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">1 minute</option><option value="90">1 minute 30 seconds</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></label><label class="setting-label">Question limit<select id="roundSetting" class="field"><option value="3">3 questions</option><option value="5">5 questions</option><option value="10">10 questions</option><option value="15">15 questions</option><option value="20">20 questions</option><option value="25">25 questions</option><option value="30">30 questions</option><option value="40">40 questions</option><option value="50">50 questions</option></select></label></div><div id="settingsHint" class="hint">The host can change these settings before the game starts.</div></div><button id="startBtn" class="btn primary wide" disabled>Start game (need 2 players)</button><div id="hostHint" class="hint">You are the host. Start when everyone has joined.</div></div>
+ <button id="adminToggle" class="btn secondary hidden" style="width:100%;margin:0 0 12px">⚙ Open live admin controls</button>
+  <div id="lobbyPanel" class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Players in the lobby</h2><span id="playerCount" class="tag">1 / 8</span></div><div id="lobbyPlayers" class="players"></div><div id="settingsPanel" class="settings-panel"><h2>Customise match</h2><div class="settings-grid"><label class="setting-label">Time per question<select id="timeSetting" class="field"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">1 minute</option><option value="90">1 minute 30 seconds</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></label><label class="setting-label">Question limit<select id="roundSetting" class="field"><option value="3">3 questions</option><option value="5">5 questions</option><option value="10">10 questions</option><option value="15">15 questions</option><option value="20">20 questions</option><option value="25">25 questions</option><option value="30">30 questions</option><option value="40">40 questions</option><option value="50">50 questions</option></select></label></div><div id="settingsHint" class="hint">The host can change these settings before the game starts.</div></div><button id="startBtn" class="btn primary wide" disabled>Start game (need 2 players)</button><div id="hostHint" class="hint">You are the host. Start when everyone has joined.</div></div>
  <div id="gamePanel" class="panel hidden">
   <div class="gamebar"><span id="roundLabel">ROUND 1 / 5</span><span id="timer" class="timer">45s remaining</span></div>
   <div class="question" id="question">Name something...</div>
@@ -275,8 +276,8 @@ async function adminRequest(path,body){const r=await fetch(path,{method:body?"PO
 function adminStatus(id,message,error=false){const el=$(id);el.textContent=message;el.classList.toggle("error",error);}
 async function checkAdminAccess(){
  if(!authToken){isAdmin=false;$("adminPanel").classList.add("hidden");return;}
- try{const d=await adminRequest("/api/admin/me");isAdmin=!!d.isAdmin;if(isAdmin){$("adminPanel").classList.remove("hidden");await loadAdminData();}else $("adminPanel").classList.add("hidden");}
- catch(e){isAdmin=false;$("adminPanel").classList.add("hidden");}
+ try{const d=await adminRequest("/api/admin/me");isAdmin=!!d.isAdmin;if(isAdmin){$("adminPanel").classList.remove("hidden");$("adminToggle").classList.toggle("hidden",!$("room").classList.contains("hidden"));if(!$("room").classList.contains("hidden"))$("adminPanel").classList.add("hidden");await loadAdminData();}else{$("adminPanel").classList.add("hidden");$("adminToggle").classList.add("hidden");}}
+ catch(e){isAdmin=false;$("adminPanel").classList.add("hidden");$("adminToggle").classList.add("hidden");}
 }
 async function loadAdminData(){
  if(!isAdmin)return;
@@ -295,6 +296,7 @@ async function runAdminAction(path,payload,statusId,success){
  catch(e){adminStatus(statusId,e.message,true);}
 }
 $("adminRefresh").onclick=loadAdminData;
+$("adminToggle").onclick=()=>{if(!isAdmin)return;const opening=$("adminPanel").classList.contains("hidden");$("adminPanel").classList.toggle("hidden",!opening);$("adminToggle").textContent=opening?"✕ Close live admin controls":"⚙ Open live admin controls";if(opening)loadAdminData();};
 $("adminAddCoins").onclick=()=>{const amount=Number($("adminCoinAmount").value);runAdminAction("/api/admin/coins",{amount,mode:"add"},"adminCoinStatus","Coins added.");};
 $("adminRemoveCoins").onclick=()=>{const amount=Number($("adminCoinAmount").value);runAdminAction("/api/admin/coins",{amount,mode:"remove"},"adminCoinStatus","Coins removed.");};
 $("adminGrantCosmetic").onclick=()=>runAdminAction("/api/admin/cosmetic",{itemId:$("adminCosmetic").value,mode:"grant"},"adminCosmeticStatus","Cosmetic granted.");
@@ -306,7 +308,7 @@ socket.on("admin:motivation",data=>{setMascotMood("excited",data.message);const 
 
 function showError(message){ $("homeError").textContent = message || ""; }
 function enterRoom(code,state){
- roomCode=code; $("home").classList.add("hidden"); $("room").classList.remove("hidden"); setMascotMood("lobby");
+ roomCode=code; $("home").classList.add("hidden"); $("room").classList.remove("hidden"); $("room").insertBefore($("adminPanel"),$("gamePanel")); $("adminToggle").classList.toggle("hidden",!isAdmin); $("adminPanel").classList.add("hidden"); $("adminToggle").textContent="⚙ Open live admin controls"; setMascotMood("lobby");
  $("roomCode").textContent=code; render(state);
 }
 function render(state){
