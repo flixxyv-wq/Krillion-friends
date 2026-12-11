@@ -48,8 +48,26 @@ If selecting a folder is awkward in Safari, upload the files in two batches: the
 - A unique answer within the room earns 100 points; matching answers share a lower score.
 - The host advances between rounds. Highest total score wins.
 
+## Accounts, stats and cosmetics
+
+Player accounts use PostgreSQL. To enable them on Render:
+
+1. In the Render dashboard, create a PostgreSQL database (choose a plan suitable for your needs).
+2. Open the database details and copy its **Internal Database URL**. Keep it private.
+3. Open the Krillion Friends Web Service → **Environment**.
+4. Add an environment variable named `DATABASE_URL` and paste the database URL as its value.
+5. Save changes and redeploy the web service.
+
+The server creates its account and session tables automatically on first startup. Passwords are hashed before storage. Players can register or log in, and their wins, games, rarity counts, coins and owned cosmetics are saved across visits and devices.
+
+- A multiplayer match winner earns 100 Krill Coins. Tied top scorers each receive the win reward.
+- Solo practice tracks games and rarity finds but does not award a win bonus.
+- Cosmetics include character colour styles, visual effects and accessories.
+- Guest games still work, but guest progress is not saved to an account.
+- Keep the database URL private. Never put it in the website code or commit it to GitHub.
+
 ## Important limitations
-- Rooms are stored in server memory. A server restart or redeploy ends active rooms.
-- This first version scores rarity within the private room, not using Krillion's original global answer dataset.
-- No accounts or persistent stats are stored.
-- Render's free-plan availability and sleep behaviour can change. A sleeping service may take a little time to wake up.
+- Active rooms are stored in server memory. A server restart or redeploy ends active rooms.
+- Account progress is stored in PostgreSQL and is not lost when the web service restarts.
+- Rarity scoring is calculated within each private room, not using Krillion's original global answer dataset.
+- Render database plan availability and pricing can change; check the current options in your dashboard.
