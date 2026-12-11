@@ -453,6 +453,7 @@ function editDistance(a,b){
  let prev=Array.from({length:b.length+1},(_,i)=>i);
  for(let i=1;i<=a.length;i++){let next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=next;}return prev[b.length];
 }
+for(const q of ["Name a famous structure people travel to see.","Name a famous landmark you would recognise from a photo."]){Object.assign(ANSWER_BANKS[q]||={},{"knife angel":[6,151],"angel of knives":[6,151],"the knife angel":[6,151],"angel of the north":[4,88],"atomium":[5,118],"the shard":[2,43],"sagrada familia":[3,65],"palace of the winds":[6,145],"petra":[4,90],"guggenheim bilbao":[5,115],"brutalist monument buzludzha":[7,175],"buzludzha monument":[7,175],"motherland calls":[5,122],"christ the redeemer":[2,44],"tower of pisa":[1,30],"leaning tower of pisa":[1,30],"lotus temple":[5,116],"falkirk wheel":[6,140],"kelpies":[5,120],"the kelpies":[5,120],"the monument to the great fire of london":[6,145],"casa batllo":[5,112],"palenque":[6,145],"great mosque of djenne":[6,155],"potala palace":[5,125],"sigiriya":[6,148]});}
 function scoreAnswer(answer,players,question){
  const key=canonical(answer),words=key.split(" ");
  if(!key||!/[a-z]/.test(key)||words.length>12||/(.)\1{3,}/.test(key)||!/[aeiouy]/.test(key))return {...RARITY_TIERS[0],points:0,reason:"Empty or malformed answer"};
@@ -503,6 +504,7 @@ app.post("/api/admin/event",adminAuth,async(req,res)=>{
 });
 const communityReady=dbReady.then(async()=>{if(pool)await pool.query("CREATE TABLE IF NOT EXISTS krill_answer_samples(question TEXT NOT NULL,answer TEXT NOT NULL,player_hash TEXT NOT NULL,PRIMARY KEY(question,answer,player_hash))");return !!pool;}).catch(e=>{console.warn("Community scoring unavailable:",e.message);return false;});
 const conceptGroups=["phone|mobile|smartphone|mobile phone|cellphone","car|automobile","sofa|couch|settee","bike|bicycle","television|tv","fridge|refrigerator","torch|flashlight","crisps|potato chips","sweets|candy","lorry|truck","trainers|sneakers","football|soccer","film|movie","glasses|spectacles","earphones|earbuds","cooker|stove","aubergine|eggplant","courgette|zucchini","prawns|shrimp","chickpeas|garbanzo beans","coriander|cilantro","ice lolly|popsicle","rubbish|trash|garbage","holiday|vacation","maths|math","washing up|doing the dishes","walking|go for a walk","reading|read a book","sleep|sleeping","cooking|cook","gaming|play video games","swimming|swim","cycling|ride a bike","meditate|meditation","listen to music|listening to music","watch tv|watching tv","dog|domestic dog","cat|domestic cat","rabbit|bunny","tortoise|land turtle","piano|grand piano","guitar|acoustic guitar","drums|drum kit","chocolate cake|chocolate sponge cake","creme brulee|cream brulee","lasagne|lasagna"];
+conceptGroups.push("knife angel|angel of knives|the knife angel|angel of knifes");
 const concepts=new Map();for(const group of conceptGroups){const terms=group.split("|").map(canonical);for(const term of terms)concepts.set(term,terms[0]);}
 function concept(a){const k=canonical(a).replace(/^(some|my|to) /,"");return concepts.get(k)||k;}
 function localMatch(question,answer){
@@ -618,7 +620,7 @@ io.on("connection", socket => {
     const room = rooms.get(roomCode);
     if (!room) return cb({ ok: false, error: "Room not found. Check the code and try again." });
     const returning=room.players.find(p=>(socket.userId&&p.userId===socket.userId)||(typeof resumeKey==="string"&&resumeKey.length===48&&p.resumeKey===resumeKey&&(!p.userId||p.userId===socket.userId)));
-    if(returning){const old=returning.id;if(old!==socket.id&&io.sockets.sockets.has(old))return cb({ok:false,error:"Player already connected."});clearTimeout(returning.leaveTimer);returning.id=socket.id;returning.offline=false;if(room.hostId===old)room.hostId=socket.id;for(const [id,v] of Object.entries(room.votes||{})){room.votes[id]=v.map(x=>x===old?socket.id:x);if(id===old){room.votes[socket.id]=room.votes[id];delete room.votes[id];}}socket.join(roomCode);cb({ok:true,code:roomCode,resumeKey:returning.resumeKey,state:publicRoom(room)});emitRoom(room);return;}
+    if(returning){const old=returning.id;if(old!==socket.id&&io.sockets.sockets.has(old)&&!returning.offline)return cb({ok:false,error:"Player already connected."});clearTimeout(returning.leaveTimer);returning.id=socket.id;returning.offline=false;if(room.hostId===old)room.hostId=socket.id;for(const [id,v] of Object.entries(room.votes||{})){room.votes[id]=v.map(x=>x===old?socket.id:x);if(id===old){room.votes[socket.id]=room.votes[id];delete room.votes[id];}}socket.join(roomCode);cb({ok:true,code:roomCode,resumeKey:returning.resumeKey,state:publicRoom(room)});emitRoom(room);return;}
     if (room.phase !== "lobby") return cb({ ok: false, error: "This game has already started. Rejoin using your original account or device." });
     if (room.players.length >= MAX_PLAYERS) return cb({ ok: false, error: "This room is full (8 players maximum)." });
     const playerName = socket.username || clean(name, 18) || "Player";
@@ -690,6 +692,7 @@ io.on("connection", socket => {
     cb?.({ ok: true });
   });
 
+  socket.on("room:leave",({code}={},cb=()=>{})=>{const room=rooms.get(clean(code,6).toUpperCase());if(room){const i=room.players.findIndex(p=>p.id===socket.id);if(i>=0){const p=room.players[i];clearTimeout(p.leaveTimer);room.players.splice(i,1);socket.leave(room.code);if(!room.players.length){clearTimeout(room.timer);rooms.delete(room.code);}else{if(room.hostId===socket.id)room.hostId=room.players.find(x=>!x.offline)?.id||room.players[0].id;emitRoom(room);}}}cb({ok:true});});
   socket.on("disconnect", () => {
     for (const [roomCode, room] of rooms) {
       const index = room.players.findIndex(p => p.id === socket.id);
