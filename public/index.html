@@ -387,7 +387,7 @@ $("hostName").value = savedUsername;
 $("joinName").value = savedUsername;
 function rememberUsername(value){const name=String(value||"").trim().slice(0,18);if(name){localStorage.setItem("krillionUsername",name);$("hostName").value=name;$("joinName").value=name;}}
 let myId = null, roomCode = null, roomState = null, tick = null, lastRevealKey = "";
-socket.on("connect", () => { myId = socket.id;const code=roomCode||localStorage.getItem("krillActiveRoom");if(code)socket.emit("room:join",{code,name:savedUsername,resumeKey:localStorage.getItem("krillResume:"+code)},r=>{if(r.ok)enterRoom(r.code,r.state,r.resumeKey);else{localStorage.removeItem("krillActiveRoom");showError(r.error);}}); });
+socket.on("connect", () => { myId = socket.id;const code=roomCode||localStorage.getItem("krillActiveRoom");if(code)socket.emit("room:join",{code,name:savedUsername,resumeKey:localStorage.getItem("krillResume:"+code)},r=>{if(r.ok)enterRoom(r.code,r.state,r.resumeKey);else{localStorage.removeItem("krillActiveRoom");roomCode=null;clearInterval(tick);$("room").classList.add("hidden");$("home").classList.remove("hidden");showError(r.error);}}); });
 
 const mascotLines={
  home:["Ready to dive? Your next rare answer is waiting.","Think outside the tank. The strangest answer can be the rarest!","I believe in your brainpower. Let's find something legendary."],
@@ -619,9 +619,9 @@ $("submitBtn").onclick=submitAnswer;
 $("answerInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitAnswer();});
 function submitAnswer(){socket.emit("answer:submit",{code:roomCode,answer:$("answerInput").value},r=>{if(r.ok){$("answerInput").value="";$("answerInput").disabled=true;$("submitBtn").disabled=true;$("answerStatus").textContent="Locked in! Waiting for the other players…";}else $("answerStatus").textContent=r.error;});}
 $("nextBtn").onclick=()=>socket.emit("game:next",{code:roomCode},r=>{if(!r.ok)$("waitingHost").textContent=r.error;});
-$("leaveBtn").onclick=()=>{location.reload();};
+$("leaveBtn").onclick=()=>{const code=roomCode;localStorage.removeItem("krillActiveRoom");if(code)localStorage.removeItem("krillResume:"+code);roomCode=null;clearInterval(tick);socket.emit("room:leave",{code},()=>location.reload());setTimeout(()=>location.reload(),800);};
 socket.on("room:update",state=>{if(roomCode===state.code)render(state);});
-socket.on("disconnect",()=>{if(roomCode)$("roomSub").textContent="Connection lost. Reconnecting…";});
+socket.on("disconnect",()=>{const code=roomCode;setTimeout(()=>{if(code&&roomCode===code&&!socket.connected)$("roomSub").textContent="Connection lost. Reconnecting…";},1800);});
 
 var lastAnimKey="",audioCtx=null,soundOn=false;
 function playTone(freq,duration){if(!soundOn||!audioCtx)return;try{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.setValueAtTime(freq,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(freq*1.5,audioCtx.currentTime+duration);g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.07,audioCtx.currentTime+.04);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration);}catch(e){}}
