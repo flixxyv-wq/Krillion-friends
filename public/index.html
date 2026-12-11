@@ -298,7 +298,7 @@ html[data-theme] :is(.panel,.admin-panel,.admin-card,.player,.score-row,.shop-it
 <section class="panel admin-panel hidden" id="adminPanel">
  <div class="account-top"><div><div class="eyebrow">RESTRICTED ACCESS · OWNER</div><h2 style="margin:4px 0">⚙ Admin Control Centre</h2><p style="margin:0">Manage the game, players and live surprises.</p></div><span class="tag">ADMIN</span></div>
  <div class="admin-grid">
-  <div class="admin-card"><h3>Player management</h3><p>Select an account to manage. Player list refreshes when opened.</p><label class="setting-label">Target player<select id="adminTarget" class="field"><option value="">Loading players…</option></select></label><button id="adminRefresh" class="btn secondary">Refresh player list</button><div class="admin-status" id="adminPlayerStatus"></div></div>
+  <div class="admin-card"><h3>Player management</h3><p>Select an account to manage. Registered accounts and guests in your current room. Guests support live events only.</p><label class="setting-label">Target player<select id="adminTarget" class="field"><option value="">Loading players…</option></select></label><button id="adminRefresh" class="btn secondary">Refresh player list</button><div class="admin-status" id="adminPlayerStatus"></div></div>
   <div class="admin-card"><h3>💰 Coin controls</h3><p>Add coins or remove them from the selected player's balance.</p><label class="setting-label">Amount<input id="adminCoinAmount" class="field" type="number" min="1" max="100000" value="100"></label><div class="admin-actions"><button id="adminAddCoins" class="btn primary">Give coins</button><button id="adminRemoveCoins" class="btn secondary">Remove coins</button></div><div class="admin-status" id="adminCoinStatus"></div></div>
   <div class="admin-card"><h3>🎁 Cosmetic controls</h3><p>Grant a cosmetic for free or remove one from a player's collection.</p><label class="setting-label">Cosmetic<select id="adminCosmetic" class="field"></select></label><div class="admin-actions"><button id="adminGrantCosmetic" class="btn primary">Give cosmetic</button><button id="adminRemoveCosmetic" class="btn secondary">Remove cosmetic</button></div><div class="admin-status" id="adminCosmeticStatus"></div></div>
   <div class="admin-card"><h3>✨ Force a rarity reveal</h3><p>Trigger a surprise animation on any online player, including yourself.</p><label class="setting-label">Rarity<select id="adminRarity" class="field"><option>Mystery</option><option>Common</option><option>Uncommon</option><option>Rare</option><option>Epic</option><option>Legendary</option><option>Mythic</option><option>Eternal</option><option>Divine</option></select></label><button id="adminTriggerRarity" class="btn primary">Trigger rarity reveal</button><div class="admin-status" id="adminRarityStatus"></div></div>
@@ -405,14 +405,15 @@ async function loadAdminData(){
   const d=await adminRequest("/api/admin/users");
   const selected=$("adminTarget").value;
   $("adminTarget").innerHTML='<option value="">Choose a player…</option>'+d.users.map(u=>'<option value="'+escapeHtml(u.username.toLowerCase())+'">'+escapeHtml(u.username)+' · '+u.coins+' coins</option>').join("");
-  if(d.users.some(u=>u.username.toLowerCase()===selected))$("adminTarget").value=selected;
+  $("adminTarget").innerHTML+=(d.guests||[]).map(u=>'<option value="'+escapeHtml(u.target)+'">'+escapeHtml(u.username)+' · Guest (live events only)</option>').join("");
+  if(d.users.some(u=>u.username.toLowerCase()===selected)||(d.guests||[]).some(u=>u.target===selected))$("adminTarget").value=selected;
   $("adminCosmetic").innerHTML=cosmeticCatalog.map(c=>'<option value="'+c.id+'">'+escapeHtml(c.name)+' ('+c.price+' coins)</option>').join("");
-  adminStatus("adminPlayerStatus",d.users.length+" player accounts loaded.");
+  adminStatus("adminPlayerStatus",d.users.length+" accounts · "+(d.guests||[]).length+" room guests loaded.");
  }catch(e){adminStatus("adminPlayerStatus",e.message,true);}
 }
 function selectedAdminTarget(){const v=$("adminTarget").value;if(!v)throw new Error("Choose a target player first.");return v;}
 async function runAdminAction(path,payload,statusId,success){
- try{const username=selectedAdminTarget();const d=await adminRequest(path,{username,...payload});adminStatus(statusId,success+(d.player?" New balance: "+d.player.coins+" coins.":""),false);await loadAdminData();}
+ try{const username=selectedAdminTarget();const guest=username.startsWith("guest:");if(guest&&!["/api/admin/rarity","/api/admin/motivation"].includes(path))throw Error("This player needs a registered account for coins, wins and cosmetics.");const d=await adminRequest(path,{username:guest?"guest":username,...(guest?{guestId:username.slice(6)}:{}),...payload});adminStatus(statusId,success+(d.player?" New balance: "+d.player.coins+" coins.":""),false);await loadAdminData();}
  catch(e){adminStatus(statusId,e.message,true);}
 }
 $("adminRefresh").onclick=loadAdminData;
