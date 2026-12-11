@@ -241,6 +241,12 @@ html[data-theme] :is(.panel,.admin-panel,.admin-card,.player,.score-row,.shop-it
 #mascotDock[data-accessory="star"]:after{content:"⭐";position:absolute;right:37px;top:-14px;font-size:25px;animation:accessoryBob 2s ease-in-out infinite}
 #mascotDock[data-accessory="diamond"]:after{content:"💎";position:absolute;right:37px;top:-14px;font-size:25px;animation:accessoryBob 2s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.rarity-overlay,.rarity-overlay .reveal-content,.rarity-overlay .reveal-content>*{animation:none!important}}
+ 
+/* Into the Abyss */
+.shell{max-width:1120px}.hero{position:relative;padding:38px 12px 30px;isolation:isolate}.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse,var(--cyan)18,transparent 65%);opacity:.18}.hero h1{font-size:clamp(48px,9vw,92px)}.hero .sub{max-width:560px;margin:auto;line-height:1.6}.home-grid .panel{transition:transform .25s,border-color .25s}.home-grid .panel:hover{transform:translateY(-4px);border-color:var(--cyan)}
+.dive-banner{max-width:760px;margin:16px auto;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.dive-banner h2{margin:4px 0}.dive-banner p{margin:0}.dive-banner .btn{flex-shrink:0}
+#gamePanel{position:relative;overflow:hidden;padding:clamp(18px,4vw,36px)}.dive-progress{height:5px;border-radius:8px;background:var(--line);overflow:hidden;margin:14px 0}.dive-progress i{display:block;height:100%;background:var(--cyan);transition:width .3s}.round-modifier{font:700 12px 'DM Mono',monospace;letter-spacing:.08em;color:var(--gold);padding:12px;border:1px solid var(--line);border-radius:12px;margin:12px 0}.live-crew{display:flex;gap:8px;overflow-x:auto;padding:8px 0 16px}.crew-chip{min-width:110px;flex:1;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;font-size:12px}.crew-chip strong{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis}.crew-chip.locked{border-color:var(--cyan)}.crew-chip small{color:var(--muted)}.match-podium{margin:16px 0}.match-podium .score-row:first-child{border-color:var(--gold)}.question{min-height:2em}.season-label{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:8px 14px;color:var(--cyan);font:12px 'DM Mono',monospace;margin-bottom:12px}
+@media(max-width:650px){.hero{padding:20px 0}.hero h1{font-size:clamp(40px,12vw,64px)}.dive-banner .btn{width:100%}.crew-chip{min-width:105px}}
 </style>
 </head>
 <body>
@@ -272,7 +278,7 @@ html[data-theme] :is(.panel,.admin-panel,.admin-card,.player,.score-row,.shop-it
  </svg>
 </div>
 <section id="home">
- <div class="hero"><div class="eyebrow">THE DEEPER YOU DIVE, THE RARER THE FIND</div><h1>Find the <span>rare</span> one.</h1><div class="sub">A word-hunting showdown for you and your friends.</div></div>
+ <div class="hero"><div class="season-label">2.0 · INTO THE ABYSS</div><div class="eyebrow">THINK DIFFERENT. DIVE DEEPER.</div><h1>Outthink the <span>ocean.</span></h1><div class="sub">Uncover unusual answers, build a streak and turn the tide in a double-points finale. Your crew is waiting.</div></div><div class="panel dive-banner"><div><div class="eyebrow">NEW CHALLENGE EVERY DAY · UTC</div><h2>✦ Daily Dive</h2><p>Five shared daily questions. Beat your personal best.</p><div id="dailyBest" class="hint"></div></div><button id="dailyBtn" class="btn primary">Dive today →</button></div>
  <div class="panel account-panel" id="accountPanel">
  <div class="account-top"><div><div class="eyebrow">YOUR KRILLION ID</div><h2 id="accountHeading">Create your player account</h2><p id="accountIntro">Save your wins, collect rarities and customise Krill Buddy.</p></div><span class="tag" id="accountCoins">GUEST MODE</span></div>
  <div id="accountGuest"><div class="account-tabs"><button class="btn primary" id="registerTab">Create account</button><button class="btn secondary" id="loginTab">Log in</button></div>
@@ -301,7 +307,7 @@ html[data-theme] :is(.panel,.admin-panel,.admin-card,.player,.score-row,.shop-it
   <div class="panel"><h2>Create a room</h2><p>Start a private lobby and invite up to 7 friends.</p><input id="hostName" class="field" maxlength="18" placeholder="Choose your username" autocomplete="nickname"><button id="createBtn" class="btn primary wide">Create private room ↗</button></div>
   <div class="panel"><h2>Join your friends</h2><p>Enter the six-character room code shared by the host.</p><input id="joinName" class="field" maxlength="18" placeholder="Choose your username" autocomplete="nickname"><input id="joinCode" class="field" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase;font-family:'DM Mono';letter-spacing:.15em"><button id="joinBtn" class="btn secondary wide">Join room →</button></div>
  </div><div class="panel" style="max-width:760px;margin:0 auto"><h2>Single-player practice</h2><p>Play alone to test questions, rarity scoring and reveal animations.</p><button id="soloBtn" class="btn secondary wide">Start solo practice ✦</button></div><div id="homeError" class="error" style="text-align:center"></div>
- <div class="rules"><span>2–8 players</span><span>5 rounds</span><span>45 seconds per answer</span><span>Rarest in your room wins</span></div>
+ <div class="rules"><span>2–8 players</span><span>Bonus rounds</span><span>Custom match length</span><span>Rarest in your room wins</span></div>
 </section>
 <section id="room" class="hidden">
  <div class="room-head"><div><div class="eyebrow" id="phaseLabel">LOBBY</div><h2 id="roomTitle" style="font-size:30px;margin:5px 0">Waiting for players</h2><div class="sub" id="roomSub">Share the code with your friends.</div></div><div class="room-code" id="roomCode">------</div></div>
@@ -309,9 +315,9 @@ html[data-theme] :is(.panel,.admin-panel,.admin-card,.player,.score-row,.shop-it
   <div id="lobbyPanel" class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Players in the lobby</h2><span id="playerCount" class="tag">1 / 8</span></div><div id="lobbyPlayers" class="players"></div><div id="settingsPanel" class="settings-panel"><h2>Customise match</h2><div class="settings-grid"><label class="setting-label">Time per question<select id="timeSetting" class="field"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">1 minute</option><option value="90">1 minute 30 seconds</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></label><label class="setting-label">Question limit<select id="roundSetting" class="field"><option value="3">3 questions</option><option value="5">5 questions</option><option value="10">10 questions</option><option value="15">15 questions</option><option value="20">20 questions</option><option value="25">25 questions</option><option value="30">30 questions</option><option value="40">40 questions</option><option value="50">50 questions</option></select></label></div><div id="settingsHint" class="hint">The host can change these settings before the game starts.</div></div><button id="startBtn" class="btn primary wide" disabled>Start game (need 2 players)</button><div id="hostHint" class="hint">You are the host. Start when everyone has joined.</div></div>
  <div id="gamePanel" class="panel hidden">
   <div class="gamebar"><span id="roundLabel">ROUND 1 / 5</span><span id="timer" class="timer">45s remaining</span></div>
-  <div class="question" id="question">Name something...</div>
+  <div class="dive-progress"><i id="diveProgress"></i></div><div id="roundModifier" class="round-modifier"></div><div id="liveCrew" class="live-crew"></div><div class="question" id="question">Name something...</div>
   <div id="answerArea"><div class="answer-row"><input id="answerInput" class="field" maxlength="60" placeholder="Your rarest answer..." autocomplete="off"><button id="submitBtn" class="btn primary">Lock it in</button></div><div id="answerStatus" class="status">One answer per round. Make it count.</div></div>
-  <div id="resultsArea" class="hidden"><div class="eyebrow">ROUND REVEAL</div><div id="roundScores" class="score-list"></div><button id="nextBtn" class="btn primary wide hidden">Next round →</button><div id="waitingHost" class="hint">Waiting for the host to start the next round...</div></div>
+  <div id="resultsArea" class="hidden"><div class="eyebrow">ROUND REVEAL</div><div id="roundScores" class="score-list"></div><button id="rematchBtn" class="btn primary wide hidden">Dive again ↻</button><button id="nextBtn" class="btn primary wide hidden">Next round →</button><div id="waitingHost" class="hint">Waiting for the host to start the next round...</div></div>
  </div>
  <button id="leaveBtn" class="btn secondary" style="margin-top:14px">Leave room</button>
 </section>
@@ -431,6 +437,10 @@ function render(state){
  $("roomCode").textContent=state.code;
  $("playerCount").textContent=state.solo?"SOLO PRACTICE":`${state.players.length} / 8`;
  const isHost=state.hostId===myId;
+ $("rematchBtn").classList.toggle("hidden",state.phase!=="finished"||!isHost);
+ $("diveProgress").style.width=(Math.min(state.round,state.totalRounds)/state.totalRounds*100)+"%";
+ $("roundModifier").textContent=state.modifier==="double"?"⚡ FINAL FRENZY · Double base points":state.modifier==="unique"?"✦ UNIQUE HUNT · +25 for an unmatched answer":"◈ CLASSIC DIVE · Rare+ streaks earn up to +30";
+ $("liveCrew").innerHTML=[...state.players].sort((a,b)=>b.score-a.score).map(p=>`<div class="crew-chip ${p.submitted?"locked":""}"><strong>${escapeHtml(p.name)}</strong><small>${p.score} pts ${p.streak>1?" · 🔥"+p.streak:""}</small><div>${p.submitted?"✓ Locked":"○ Thinking"}</div></div>`).join("");
  $("lobbyPlayers").innerHTML=state.players.map((p,i)=>`<div class="player"><div class="name">${escapeHtml(p.name)} ${p.id===state.hostId?"♛":""}</div><div class="meta">${p.id===myId?"YOU · ":""}${p.submitted?"ANSWER LOCKED":"READY"}</div></div>`).join("");
  $("startBtn").disabled=!isHost || (!state.solo && state.players.length<2);
  $("settingsPanel").classList.toggle("hidden",state.phase!=="lobby");
@@ -461,18 +471,20 @@ function render(state){
   clearInterval(tick); $("timer").textContent=state.phase==="finished"?"FINAL SCORES":"ROUND COMPLETE";
   $("answerArea").classList.add("hidden"); $("resultsArea").classList.remove("hidden");
   const sorted=[...state.players].sort((a,b)=>(b.roundPoints||0)-(a.roundPoints||0)||b.score-a.score);
-  const mine=state.players.find(p=>p.id===myId)||state.players[0]; const revealKey=state.code+":"+state.round; if(state.phase==="results" && mine && lastRevealKey!==revealKey){lastRevealKey=revealKey;showRarityReveal(mine,state.round);}
-  $("roundScores").innerHTML=sorted.map((p,i)=>`<div class="score-row"><div><div style="font-weight:600">${i===0&&p.roundPoints>0?"✦ ":""}${escapeHtml(p.name)}</div><div class="hint">${escapeHtml(p.answer||"No answer")}</div><div class="rarity-line"><span class="rarity-badge rarity-${String(p.rarity||"Common").toLowerCase()}">${escapeHtml(p.rarity||"Common")}</span><span class="rarity-points">+${p.roundPoints||0} points</span></div><div class="hint">Total: ${p.score} pts</div></div><strong>+${p.roundPoints||0}</strong></div>`).join("");
+  const mine=state.players.find(p=>p.id===myId)||state.players[0]; const revealKey=state.code+":"+state.matchId+":"+state.round; if(state.phase==="results" && mine && lastRevealKey!==revealKey){lastRevealKey=revealKey;showRarityReveal(mine,state.round);}
+  $("roundScores").innerHTML=sorted.map((p,i)=>`<div class="score-row"><div><div style="font-weight:600">${i===0&&p.roundPoints>0?"✦ ":""}${escapeHtml(p.name)}</div><div class="hint">${escapeHtml(p.answer||"No answer")}</div><div class="rarity-line"><span class="rarity-badge rarity-${String(p.rarity||"Common").toLowerCase()}">${escapeHtml(p.rarity||"Common")}</span><span class="rarity-points">+${p.roundPoints||0} points</span></div><div class="hint">${p.bonus?`Bonus included: +${p.bonus} · `:""}Total: ${p.score} pts</div></div><strong>+${p.roundPoints||0}</strong></div>`).join("");
   $("nextBtn").classList.toggle("hidden",!isHost||state.phase==="finished");
   $("nextBtn").textContent=state.round>=state.totalRounds?"See final results →":"Next round →";
   $("waitingHost").classList.toggle("hidden",isHost||state.phase==="finished");
   if(state.phase==="finished"){
    const winner=[...state.players].sort((a,b)=>b.score-a.score)[0];
    const topScore=winner?winner.score:0; const isWinner=!state.solo&&state.players.some(p=>p.id===myId&&p.score===topScore);
-   const winKey=state.code+":win"; if(isWinner&&winShownKey!==winKey){winShownKey=winKey;showWinCelebration();setTimeout(()=>{if(authToken)refreshAccount();},1600);}
+   const winKey=state.code+":"+state.matchId+":win"; if(isWinner&&winShownKey!==winKey){winShownKey=winKey;showWinCelebration();setTimeout(()=>{if(authToken)refreshAccount();},1600);}
    $("question").textContent=winner?`${winner.name} takes the crown!`:"Dive complete!";
    const me=state.players.find(p=>p.id===myId)||state.players[0]; const history=me.history||[];
    $("roundScores").innerHTML=`<div class="history-summary"><span>YOUR FINAL SCORE</span><strong>${me.score} pts</strong></div><h3>Question-by-question results</h3><div class="match-history">${history.map((item,i)=>`<div class="history-card"><div><div class="q">${i+1}. ${escapeHtml(item.question)}</div><div class="a">Your answer: ${escapeHtml(item.answer)}</div><div class="rarity-line"><span class="rarity-badge rarity-${String(item.rarity).toLowerCase()}">${escapeHtml(item.rarity)}</span></div></div><div class="history-points">+${item.points} pts</div></div>`).join("")}</div>`;
+   $("roundScores").insertAdjacentHTML("afterbegin",`<div class="match-podium"><h3>Final standings</h3>${[...state.players].sort((a,b)=>b.score-a.score).map((p,i)=>`<div class="score-row"><span>${i===0?"🏆":i+1+". "} ${escapeHtml(p.name)}</span><strong>${p.score} pts</strong></div>`).join("")}</div>`);
+   if(state.daily){try{const key="krillionDailyBest:"+new Date().toISOString().slice(0,10);localStorage.setItem(key,String(Math.max(me.score,Number(localStorage.getItem(key)||0))));}catch(e){}}
    $("nextBtn").classList.add("hidden");
   }
  }
@@ -522,6 +534,9 @@ function updateTimer(endsAt){
  update();tick=setInterval(update,250);
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("rematchBtn").onclick=()=>socket.emit("game:start",{code:roomCode},r=>{if(!r.ok)$("waitingHost").textContent=r.error;});
+try{$("dailyBest").textContent="Today's personal best: "+(localStorage.getItem("krillionDailyBest:"+new Date().toISOString().slice(0,10))||"—");}catch(e){}
+$("dailyBtn").onclick=()=>socket.emit("solo:create",{name:$("hostName").value,totalRounds:5,roundDurationSeconds:45,daily:true},r=>{if(r.ok)enterRoom(r.code,r.state);else showError(r.error);});
 $("soloBtn").onclick=()=>{showError("");rememberUsername($("hostName").value||$("joinName").value);socket.emit("solo:create",{name:$("hostName").value||$("joinName").value,totalRounds:Number($("roundSetting")?.value)||5,roundDurationSeconds:45},r=>{if(r.ok)enterRoom(r.code,r.state);else showError(r.error);});};
 $("createBtn").onclick=()=>{showError("");rememberUsername($("hostName").value);socket.emit("room:create",{name:$("hostName").value},r=>{if(r.ok)enterRoom(r.code,r.state);else showError(r.error);});};
 $("joinBtn").onclick=()=>{showError("");rememberUsername($("joinName").value);socket.emit("room:join",{name:$("joinName").value,code:$("joinCode").value},r=>{if(r.ok)enterRoom(r.code,r.state);else showError(r.error);});};
