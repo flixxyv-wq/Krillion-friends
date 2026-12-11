@@ -16,7 +16,8 @@ app.get("/health", (_req, res) => res.json({ ok: true }));
 
 const { Pool } = require("pg");
 const bcrypt = require("bcryptjs");
-const pool = process.env.DATABASE_URL ? new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes("localhost")?false:{rejectUnauthorized:false}}) : null;
+const databaseUrl = process.env.DATABASE_URL || process.env.Database_url || process.env.database_url;
+const pool = databaseUrl ? new Pool({connectionString:databaseUrl,ssl:databaseUrl.includes("localhost")?false:{rejectUnauthorized:false}}) : null;
 const cosmetics = [
  {id:"skin-coral",name:"Coral Glow",type:"skin",price:150,description:"Warm coral colour shift.",value:"hue-20"},
  {id:"skin-violet",name:"Deep Violet",type:"skin",price:250,description:"Mysterious violet shimmer.",value:"hue-250"},
