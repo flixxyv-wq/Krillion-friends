@@ -69,6 +69,7 @@ app.post("/api/cosmetics/buy",accountAuth,async(req,res)=>{const item=cosmetics.
 app.post("/api/cosmetics/equip",accountAuth,async(req,res)=>{const item=cosmetics.find(c=>c.id===req.body.itemId);if(!item||!req.user.owned_cosmetics.includes(item.id))return res.status(400).json({error:"You do not own that cosmetic."});const col=item.type==="skin"?"equipped_skin":item.type==="effect"?"equipped_effect":"equipped_accessory";await pool.query("UPDATE krill_users SET "+col+"=$1 WHERE id=$2",[item.value,req.user.id]);const u=await pool.query("SELECT * FROM krill_users WHERE id=$1",[req.user.id]);res.json({ok:true,user:safeUser(u.rows[0])});});
 
 
+app.post("/api/cosmetics/unequip",accountAuth,async(req,res)=>{try{const item=cosmetics.find(c=>c.id===req.body.itemId);if(!item||!req.user.owned_cosmetics.includes(item.id))return res.status(400).json({error:"You do not own that cosmetic."});const col=item.type==="skin"?"equipped_skin":item.type==="effect"?"equipped_effect":"equipped_accessory";const fallback=item.type==="skin"?"default":"none";const u=await pool.query("UPDATE krill_users SET "+col+"=CASE WHEN "+col+"=$1 THEN $2 ELSE "+col+" END WHERE id=$3 RETURNING *",[item.value,fallback,req.user.id]);res.json({ok:true,user:safeUser(u.rows[0])});}catch(e){console.error(e);res.status(500).json({error:"Could not unequip cosmetic."});}});
 function adminAuth(req,res,next){
  accountAuth(req,res,()=>{
   const owner=String(process.env.ADMIN_USERNAME||"").trim().toLowerCase();
@@ -639,4 +640,4 @@ io.on("connection", socket => {
   });
 });
 
-server.listen(PORT, () => console.log(`Krillion Friends is running on port ${PORT}`));
+server.listen(PORT, () => console.log(`Krillion Evolved is running on port ${PORT}`));
