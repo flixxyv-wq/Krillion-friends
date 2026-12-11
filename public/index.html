@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061c2b">
 <title>Krillion Friends</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -150,7 +150,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;ba
 .rarity-overlay.is-impact .reveal-answer{animation:revealEntrance .55s .42s both}
 .rarity-overlay.is-impact .reveal-points{animation:pointsImpact .8s .62s cubic-bezier(.12,.9,.2,1) both}
 .rarity-overlay.is-impact #revealClose{animation:revealEntrance .45s .9s both}
-@keyframes suspenseFloat{from{transform:scale(.97) translateY(2px)}to{transform:scale(1.015) translateY(-3px)}}
+@keyframes suspenseFloat{from{transform:scale(.97) translateY(2px)}to{transform:scale(1.015) translateY(-3px)}}\n@keyframes mysteryHue{to{filter:hue-rotate(360deg)}}
 @keyframes suspenseText{from{opacity:.45;text-shadow:0 0 5px var(--reveal-color)}to{opacity:1;text-shadow:0 0 22px var(--reveal-color)}}
 @keyframes suspensePulse{from{transform:scale(.92);opacity:.3}to{transform:scale(1.12);opacity:.85}}
 @keyframes impactFlash{0%{opacity:0}18%{opacity:.8}100%{opacity:0}}
@@ -166,7 +166,7 @@ body{background:radial-gradient(ellipse at 50% -12%,#14627a 0,transparent 42%),r
 .admin-card{background:linear-gradient(145deg,#092536,#061925);border-color:#245769;box-shadow:inset 0 1px #b8fff00b}
 .admin-event-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
 .admin-event-grid .btn{width:100%;margin:0;min-height:48px}
-.rarity-overlay.is-suspense .reveal-content{border:4px solid transparent;background:linear-gradient(160deg,#102a3aee,#06131eee) padding-box,conic-gradient(from 0deg,#ff4e72,#ffd45f,#65f5a4,#5be7ff,#9b7bff,#ff75d5,#ff4e72) border-box;box-shadow:0 0 18px #ff5e9b88,0 0 36px #65eaff66,0 0 54px #b77cff55;animation:suspenseFloat 1.1s ease-in-out infinite alternate}
+.rarity-overlay.is-suspense .reveal-content{border:4px solid transparent;background:linear-gradient(160deg,#102a3aee,#06131eee) padding-box,conic-gradient(from 0deg,#ff4e72,#ffd45f,#65f5a4,#5be7ff,#9b7bff,#ff75d5,#ff4e72) border-box;box-shadow:0 0 18px #ff5e9b88,0 0 36px #65eaff66,0 0 54px #b77cff55;animation:suspenseFloat 1.1s ease-in-out infinite alternate,mysteryHue 3s linear infinite}
 .rarity-overlay.is-suspense .reveal-backdrop{background:radial-gradient(circle at 50% 45%,#70f5e2 0,transparent 27%),radial-gradient(circle at 50% 50%,#102c3c 0,transparent 65%);opacity:.65;animation:suspensePulse .7s ease-in-out infinite alternate}
 .rarity-overlay.is-suspense .reveal-content>*:not(.eyebrow){opacity:0;visibility:hidden}
 .rarity-overlay.is-suspense .reveal-content .eyebrow{color:#b5fff4;font-size:clamp(13px,3vw,17px);letter-spacing:.24em;animation:suspenseText .75s ease-in-out infinite alternate}
