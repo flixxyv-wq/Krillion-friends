@@ -404,6 +404,7 @@ function publicRoom(room) {
       id: p.id, name: p.name, score: p.score, streak: p.streak||0, bonus: room.phase==="results"?(p.bonus||0):0,
       submitted: !!p.answer, answer: room.phase === "results" ? p.answer : undefined,
       roundPoints: room.phase === "results" ? (p.roundPoints || 0) : undefined,
+      scoreReason:room.phase==="results"?p.scoreReason:undefined,
       rarity: room.phase === "results" ? (p.rarity || "Common") : undefined,
       history: room.phase === "finished" ? (p.history || []) : undefined
     }))
@@ -443,20 +444,16 @@ const RARITY_TIERS = [
   { name: "Eternal", points: 130, className: "eternal" },
   { name: "Divine", points: 160, className: "divine" }
 ];
-function scoreAnswer(answer, players) {
-  const key = norm(answer);
-  if (!key) return { ...RARITY_TIERS[0], points: 0 };
-  const duplicates = Math.max(0, players.filter(p => p.answer && norm(p.answer) === key).length - 1);
-  const words = key.split(" ").filter(Boolean);
-  let specificity = Math.min(2, Math.max(0, new Set(words).size - 1));
-  if (key.length >= 9) specificity++;
-  if (key.length >= 15) specificity++;
-  if (key.length >= 23 && words.length<=4) specificity++;
-  specificity += duplicates === 0 ? 1 : -3;
-  if(words.length>5 || new Set(words).size<words.length) specificity=Math.min(specificity,1);
-  if(!/[a-z]/.test(key)) specificity=0;
-  const index = Math.max(0, Math.min(RARITY_TIERS.length - 1, specificity));
-  return { ...RARITY_TIERS[index] };
+const ANSWER_BANKS={"Name a flavour of ice cream.":"vanilla|chocolate|strawberry|mint chocolate chip|cookie dough|pistachio|black sesame|ube","Name a musical instrument you would recognise by its sound.":"guitar|piano|drums|violin|saxophone|harp|theremin|nyckelharpa","Name an animal that moves very slowly.":"sloth|snail|tortoise|slug|starfish|sea cucumber|slow loris|three toed sloth","Name an animal that is active at night.":"owl|bat|fox|hedgehog|badger|raccoon|aardvark|aye aye","Name a source of renewable energy.":"solar|wind|hydroelectric|geothermal|biomass|tidal|wave energy|osmotic power","Name a fruit you could add to a smoothie.":"banana|strawberry|apple|mango|blueberry|passion fruit|guava|cherimoya","Name a topping you might put on a pizza.":"cheese|pepperoni|mushrooms|ham|pineapple|anchovies|artichoke|nduja","Name a flower people often give as a gift.":"rose|tulip|lily|daisy|sunflower|orchid|ranunculus|lisianthus","Name something you might see in the night sky.":"moon|stars|clouds|planet|meteor|satellite|aurora|zodiacal light","Name a tool you might use to fix something at home.":"hammer|screwdriver|spanner|pliers|drill|allen key|multimeter|tap wrench","Name a country you would like to visit.":"france|spain|italy|japan|canada|iceland|bhutan|kiribati","Name a city known for its food.":"paris|rome|new york|tokyo|naples|lyon|penang|san sebastian","Name an animal you might see on a safari.":"lion|elephant|giraffe|zebra|rhino|cheetah|kudu|pangolin","Name a tree you might see in a park.":"oak|maple|birch|willow|pine|sycamore|ginkgo|dawn redwood","Name a sport that is exciting to watch.":"football|basketball|tennis|rugby|cricket|boxing|fencing|sepaktakraw","Name a board game you might play with family.":"monopoly|chess|scrabble|cluedo|checkers|catan|azul|tak","Name a food you could eat for breakfast.":"toast|cereal|eggs|porridge|pancakes|bagel|shakshuka|congee","Name a popular takeaway meal.":"pizza|burger|fish and chips|curry|kebab|chow mein|burrito|bibimbap","Name something people put on toast.":"butter|jam|cheese|beans|peanut butter|avocado|marmite|tahini","Name an instrument you might find in an orchestra.":"violin|cello|flute|trumpet|clarinet|oboe|bassoon|contrabassoon","Name an animal that lives both on land and in water.":"frog|crocodile|turtle|hippo|otter|salamander|newt|mudskipper","Name a houseplant people often grow indoors.":"cactus|aloe vera|fern|spider plant|peace lily|monstera|calathea|hoya","Name something that can be recycled.":"paper|plastic bottle|glass|cardboard|aluminium can|steel|cork|textiles","Name a material used to make everyday objects.":"plastic|wood|metal|glass|paper|rubber|silicone|bamboo","Name a sauce or condiment people keep in the fridge.":"ketchup|mayonnaise|mustard|barbecue sauce|soy sauce|sriracha|harissa|gochujang","Name a drink you might order in a café.":"coffee|tea|latte|cappuccino|hot chocolate|matcha|chai|cortado","Name something that gives off light.":"sun|lamp|torch|candle|fire|firefly|glow stick|bioluminescent plankton","Name something that can float on water.":"boat|wood|leaf|ball|cork|ice|pumice|water strider","Name a famous landmark you would recognise from a photo.":"eiffel tower|big ben|statue of liberty|pyramids|taj mahal|colosseum|petra|moai","Name an animal that is known for being clever.":"dolphin|chimpanzee|dog|elephant|crow|octopus|raven|kea"};
+const canonical=a=>norm(a).replace(/^(a|an|the) /,"").replace(/\b(soccer)\b/g,"football").replace(/\b(checkers)\b/g,"draughts").replace(/\b(flashlight)\b/g,"torch");
+function scoreAnswer(answer,players,question){
+ const key=canonical(answer),words=key.split(" ");
+ if(!key||!/[a-z]/.test(key)||words.length>7||new Set(words).size!==words.length||/(.)\1{3,}/.test(key)||!/[aeiouy]/.test(key))return {...RARITY_TIERS[0],points:0,reason:"Empty or malformed answer"};
+ const bank=(ANSWER_BANKS[question]||"").split("|").filter(Boolean);
+ const match=bank.findIndex(a=>canonical(a)===key||canonical(a)+"s"===key||canonical(a)===key+"s");
+ const duplicates=players.filter(p=>canonical(p.answer)===key).length-1;
+ let tier=match>=0?Math.max(0,match-Math.max(0,duplicates)*2):duplicates>0?0:1;
+ return {...RARITY_TIERS[tier],reason:match>=0?(duplicates>0?"Known answer · shared with another player":"Curated rarity estimate"):"Unverified answer · conservative score"};
 }
 app.post("/api/admin/event",adminAuth,async(req,res)=>{
  const event=String(req.body.event||"");
@@ -465,7 +462,7 @@ app.post("/api/admin/event",adminAuth,async(req,res)=>{
  if(!room)return res.status(409).json({error:"Join a game room first to trigger room events."});
  if(event==="rarest-answer"){
   if(!["playing","results"].includes(room.phase))return res.status(409).json({error:"Start a question first."});
-  const ranked=room.players.filter(p=>p.answer).map(p=>({answer:p.answer,...scoreAnswer(p.answer,room.players)})).sort((a,b)=>b.points-a.points||b.answer.length-a.answer.length);
+  const ranked=room.players.filter(p=>p.answer).map(p=>({answer:p.answer,...scoreAnswer(p.answer,room.players,room.question)})).sort((a,b)=>b.points-a.points||b.answer.length-a.answer.length);
   const winner=ranked[0];
   if(!winner)return res.status(409).json({error:"No answers submitted for this question yet."});
   const payload={rarity:winner.name,answer:winner.answer,points:winner.points,adminTriggered:true,eyebrow:room.phase==="playing"?"BEST ANSWER SO FAR · PROVISIONAL":"BEST ANSWER THIS ROUND"};
@@ -493,8 +490,8 @@ function finishRound(room) {
   clearTimeout(room.timer);
   room.phase = "results";
   for (const p of room.players) {
-    const rarity = scoreAnswer(p.answer, room.players);
-    p.rarity = rarity.name;
+    const rarity = scoreAnswer(p.answer, room.players,room.question);
+    p.rarity = rarity.name; p.scoreReason=rarity.reason;
     p.streak = rarity.points>=35 ? (p.streak||0)+1 : 0;
     p.bonus = rarity.points ? (room.modifier==="double"?rarity.points:room.modifier==="unique"&&room.players.filter(x=>norm(x.answer)===norm(p.answer)).length===1?25:0)+Math.min(30,Math.max(0,p.streak-1)*10):0;
     p.roundPoints = rarity.points+p.bonus;
@@ -508,7 +505,7 @@ function finishRound(room) {
 async function persistMatch(room){
  if(!pool||room.statsSaved)return;room.statsSaved=true;
  const high=Math.max(...room.players.map(p=>p.score));
- for(const p of room.players){if(!p.userId)continue;const won=!room.solo&&p.score===high;const counts={};for(const h of p.history||[])counts[h.rarity]=(counts[h.rarity]||0)+1;
+ for(const p of room.players){if(!p.userId)continue;const won=!room.solo&&high>0&&p.score===high;const counts={};for(const h of p.history||[])if(h.points>0)counts[h.rarity]=(counts[h.rarity]||0)+1;
  try{
  const opponents=room.players.filter(x=>x.userId&&x.userId!==p.userId);
  const ratingDelta=room.mode==="ranked"&&opponents.length?Math.round(24*opponents.reduce((n,x)=>n+(p.score>x.score?1:p.score===x.score?0:-1),0)/opponents.length):0;
