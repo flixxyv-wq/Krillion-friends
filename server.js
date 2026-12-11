@@ -402,10 +402,11 @@ function publicRoom(room) {
     roundDurationSeconds: room.roundDurationSeconds,
     question: room.question, endsAt: room.endsAt, modifier: room.modifier||"classic", mode:room.mode||"classic", votes:room.phase==="results"?Object.fromEntries(room.players.map(p=>[p.id,(room.votes?.[p.id]||[]).length])):{}, daily: !!room.daily, matchId: room.matchId||0,
     players: room.players.map(p => ({
-      id: p.id, name: p.name, score: p.score, streak: p.streak||0, bonus: room.phase==="results"?(p.bonus||0):0,
+      id: p.id, name: p.name, offline:!!p.offline, score: p.score, streak: p.streak||0, bonus: room.phase==="results"?(p.bonus||0):0,
       submitted: !!p.answer, answer: room.phase === "results" ? p.answer : undefined,
       roundPoints: room.phase === "results" ? (p.roundPoints || 0) : undefined,
       scoreReason:room.phase==="results"?p.scoreReason:undefined,
+      odds:room.phase==="results"?p.odds:undefined,
       rarity: room.phase === "results" ? (p.rarity || "Common") : undefined,
       history: room.phase === "finished" ? (p.history || []) : undefined
     }))
@@ -537,13 +538,13 @@ async function finishRound(room) {
   room.phase = "results";
   for (const p of room.players) {
     const rarity = judgedScore(p,room.players,room.question,judgments);
-    p.rarity = rarity.name; p.scoreReason=rarity.reason;
+    p.rarity = rarity.name; p.scoreReason=rarity.reason; p.odds=rarity.points>0?Math.round(Math.pow(10,rarity.points/40)):null;
     p.streak = rarity.points>=35 ? (p.streak||0)+1 : 0;
     p.bonus = rarity.points ? (room.modifier==="double"?rarity.points:room.modifier==="unique"&&room.players.filter(x=>norm(x.answer)===norm(p.answer)).length===1?25:0)+Math.min(30,Math.max(0,p.streak-1)*10):0;
     p.roundPoints = rarity.points+p.bonus;
     p.score += p.roundPoints;
     p.history = p.history || [];
-    p.history.push({ question: room.question, answer: p.answer || "No answer", rarity: p.rarity, points: p.roundPoints });
+    p.history.push({ question: room.question, answer: p.answer || "No answer", rarity: p.rarity, odds:p.odds, points: p.roundPoints });
   }
   emitRoom(room);
 }
@@ -587,7 +588,7 @@ io.on("connection", socket => {
   socket.on("room:create", ({ name } = {}, cb = () => {}) => {
     const playerName = socket.username || clean(name, 18) || "Player";
     const roomCode = code();
-    const player = { id: socket.id, userId: socket.userId || null, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
+    const player = { resumeKey:crypto.randomBytes(24).toString("hex"), id: socket.id, userId: socket.userId || null, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
     const room = {
       code: roomCode, hostId: socket.id, players: [player], phase: "lobby",
       roundIndex: -1, question: "", endsAt: null,
@@ -596,7 +597,7 @@ io.on("connection", socket => {
     };
     rooms.set(roomCode, room);
     socket.join(roomCode);
-    cb({ ok: true, code: roomCode, state: publicRoom(room) });
+    cb({ ok: true, code: roomCode, resumeKey:player.resumeKey, state: publicRoom(room) });
     emitRoom(room);
   });
 
@@ -606,26 +607,28 @@ io.on("connection", socket => {
     const rounds = daily ? 5 : Math.max(1, Math.min(50, Math.floor(Number(totalRounds) || DEFAULT_ROUNDS)));
     const seconds = daily ? 45 : Math.max(15, Math.min(180, Math.floor(Number(roundDurationSeconds) || DEFAULT_ROUND_SECONDS)));
     const roomCode = code();
-    const player = { id: socket.id, userId: socket.userId || null, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
+    const player = { resumeKey:crypto.randomBytes(24).toString("hex"), id: socket.id, userId: socket.userId || null, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
     const room = { code: roomCode, hostId: socket.id, players: [player], phase: "lobby", roundIndex: -1, question: "", endsAt: null,
       totalRounds: rounds, roundDurationSeconds: seconds, questionDeck: shuffle([...QUESTIONS]).slice(0, rounds), timer: null, solo: true };
     room.daily=!!daily; rooms.set(roomCode, room); socket.join(roomCode);
-    cb({ ok: true, code: roomCode, state: publicRoom(room) }); emitRoom(room);
+    cb({ ok: true, code: roomCode, resumeKey:player.resumeKey, state: publicRoom(room) }); emitRoom(room);
   });
-  socket.on("room:join", ({ code: rawCode, name } = {}, cb = () => {}) => {
+  socket.on("room:join", ({ code: rawCode, name, resumeKey } = {}, cb = () => {}) => {
     const roomCode = clean(rawCode, 6).toUpperCase();
     const room = rooms.get(roomCode);
     if (!room) return cb({ ok: false, error: "Room not found. Check the code and try again." });
-    if (room.phase !== "lobby") return cb({ ok: false, error: "This game has already started." });
+    const returning=room.players.find(p=>(socket.userId&&p.userId===socket.userId)||(typeof resumeKey==="string"&&resumeKey.length===48&&p.resumeKey===resumeKey&&(!p.userId||p.userId===socket.userId)));
+    if(returning){const old=returning.id;if(old!==socket.id&&io.sockets.sockets.has(old))return cb({ok:false,error:"Player already connected."});clearTimeout(returning.leaveTimer);returning.id=socket.id;returning.offline=false;if(room.hostId===old)room.hostId=socket.id;for(const [id,v] of Object.entries(room.votes||{})){room.votes[id]=v.map(x=>x===old?socket.id:x);if(id===old){room.votes[socket.id]=room.votes[id];delete room.votes[id];}}socket.join(roomCode);cb({ok:true,code:roomCode,resumeKey:returning.resumeKey,state:publicRoom(room)});emitRoom(room);return;}
+    if (room.phase !== "lobby") return cb({ ok: false, error: "This game has already started. Rejoin using your original account or device." });
     if (room.players.length >= MAX_PLAYERS) return cb({ ok: false, error: "This room is full (8 players maximum)." });
     const playerName = socket.username || clean(name, 18) || "Player";
     if (room.players.some(p => p.name.toLocaleLowerCase() === playerName.toLocaleLowerCase())) {
       return cb({ ok: false, error: "That username is already taken in this room. Choose another." });
     }
-    const player = { id: socket.id, userId: socket.userId || null, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
+    const player = { resumeKey:crypto.randomBytes(24).toString("hex"), id: socket.id, userId: socket.userId || null, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
     room.players.push(player);
     socket.join(roomCode);
-    cb({ ok: true, code: roomCode, state: publicRoom(room) });
+    cb({ ok: true, code: roomCode, resumeKey:player.resumeKey, state: publicRoom(room) });
     emitRoom(room);
   });
 
@@ -691,15 +694,10 @@ io.on("connection", socket => {
     for (const [roomCode, room] of rooms) {
       const index = room.players.findIndex(p => p.id === socket.id);
       if (index === -1) continue;
-      room.players.splice(index, 1);
-      if (!room.players.length) {
-        clearTimeout(room.timer);
-        rooms.delete(roomCode);
-      } else {
-        if (room.hostId === socket.id) room.hostId = room.players[0].id;
-        if (room.phase === "playing" && room.players.every(p => p.answer)) finishRound(room);
-        emitRoom(room);
-      }
+      const p=room.players[index];p.offline=true;
+      if(room.hostId===socket.id){const next=room.players.find(x=>!x.offline);if(next)room.hostId=next.id;}
+      p.leaveTimer=setTimeout(()=>{if(!p.offline)return;const i=room.players.indexOf(p);if(i>=0)room.players.splice(i,1);if(!room.players.length){clearTimeout(room.timer);rooms.delete(roomCode);}else{if(room.hostId===p.id)room.hostId=room.players.find(x=>!x.offline)?.id||room.players[0].id;emitRoom(room);}},10*60*1000);
+      emitRoom(room);
     }
   });
 });
