@@ -74,6 +74,13 @@ app.post("/api/admin/coins",adminAuth,async(req,res)=>{
  if(!r.rowCount)return res.status(404).json({error:"Player account not found."});
  res.json({ok:true,player:r.rows[0]});
 });
+app.post("/api/admin/win",adminAuth,async(req,res)=>{
+ const username=String(req.body.username||"").trim().toLowerCase();
+ if(!username)return res.status(400).json({error:"Choose a player first."});
+ const r=await pool.query("UPDATE krill_users SET wins=wins+1,coins=coins+100 WHERE username_key=$1 RETURNING username,wins,coins",[username]);
+ if(!r.rowCount)return res.status(404).json({error:"Player account not found."});
+ res.json({ok:true,player:r.rows[0]});
+});
 app.post("/api/admin/cosmetic",adminAuth,async(req,res)=>{
  const username=String(req.body.username||"").trim().toLowerCase(),item=cosmetics.find(c=>c.id===req.body.itemId),mode=req.body.mode;
  if(!username||!item||!["grant","remove"].includes(mode))return res.status(400).json({error:"Choose a player, cosmetic and action."});
@@ -410,6 +417,34 @@ function scoreAnswer(answer, players) {
   const index = Math.max(0, Math.min(RARITY_TIERS.length - 1, specificity));
   return { ...RARITY_TIERS[index] };
 }
+app.post("/api/admin/event",adminAuth,async(req,res)=>{
+ const event=String(req.body.event||"");
+ const adminSocket=[...io.sockets.sockets.values()].find(sock=>sock.userId===String(req.user.id));
+ const room=adminSocket?[...rooms.values()].find(r=>r.players.some(p=>p.id===adminSocket.id)):null;
+ if(!room)return res.status(409).json({error:"Join a game room first to trigger room events."});
+ if(event==="rarest-answer"){
+  if(room.phase!=="results")return res.status(409).json({error:"Finish the current round first. The rarest answer is revealed on the results screen."});
+  const winner=[...room.players].filter(p=>p.answer).sort((a,b)=>(b.roundPoints||0)-(a.roundPoints||0)||String(b.answer).length-String(a.answer).length)[0];
+  if(!winner)return res.status(409).json({error:"There are no submitted answers in this round."});
+  io.to(room.code).emit("admin:rarity",{rarity:winner.rarity||"Common",answer:winner.answer,points:winner.roundPoints||0,adminTriggered:true,eyebrow:"RAREST ANSWER IN THE ABYSS"});
+  return res.json({ok:true,message:"The rarest answer has surfaced."});
+ }
+ const events={
+  kraken:{type:"kraken",title:"THE KRAKEN HAS AWAKENED",subtitle:"Something enormous is moving beneath the surface...",icon:"🐙"},
+  bubbles:{type:"bubbles",title:"BUBBLE STORM",subtitle:"The whole ocean is bubbling. Keep your eyes open.",icon:"🫧"},
+  sonar:{type:"sonar",title:"SONAR PULSE",subtitle:"A mysterious signal has been detected in the deep.",icon:"📡"},
+  treasure:{type:"treasure",title:"TREASURE DROP",subtitle:"A sunken treasure chest has been discovered. +150 coins!",icon:"💎"}
+ };
+ const payload=events[event];
+ if(!payload)return res.status(400).json({error:"Choose a valid room event."});
+ if(event==="treasure"){
+  if(!pool)return res.status(503).json({error:"The account database is not configured."});
+  const ids=[...new Set(room.players.map(p=>p.userId).filter(Boolean))];
+  for(const id of ids)await pool.query("UPDATE krill_users SET coins=coins+150 WHERE id=$1",[id]);
+ }
+ io.to(room.code).emit("admin:event",payload);
+ res.json({ok:true,message:payload.title});
+});
 function finishRound(room) {
   if (!room || room.phase !== "playing") return;
   clearTimeout(room.timer);
