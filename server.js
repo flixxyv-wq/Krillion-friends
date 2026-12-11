@@ -96,13 +96,14 @@ app.post("/api/admin/cosmetic",adminAuth,async(req,res)=>{
 });
 app.post("/api/admin/rarity",adminAuth,async(req,res)=>{
  const username=String(req.body.username||"").trim().toLowerCase(),rarity=String(req.body.rarity||"");
- const valid=["Common","Uncommon","Rare","Epic","Legendary","Mythic","Eternal","Divine"];
+ const valid=["Common","Uncommon","Rare","Epic","Legendary","Mythic","Eternal","Divine","Mystery"];
  if(!username||!valid.includes(rarity))return res.status(400).json({error:"Choose a player and a valid rarity."});
  const target=await pool.query("SELECT id,username FROM krill_users WHERE username_key=$1",[username]);
  if(!target.rowCount)return res.status(404).json({error:"Player account not found."});
  const sockets=[...io.sockets.sockets.values()].filter(sock=>sock.userId===String(target.rows[0].id));
  if(!sockets.length)return res.status(409).json({error:"That player must be online to receive the reveal."});
- sockets.forEach(sock=>sock.emit("admin:rarity",{rarity,answer:"A surprise from the Admin!",points:0,adminTriggered:true}));
+ const chosen=rarity==="Mystery"?["Common","Uncommon","Rare","Epic","Legendary","Mythic","Eternal","Divine"][Math.floor(Math.random()*8)]:rarity;
+ sockets.forEach(sock=>sock.emit("admin:rarity",{rarity:chosen,answer:"A surprise from the Admin!",points:0,adminTriggered:true}));
  res.json({ok:true,username:target.rows[0].username,sentTo:sockets.length});
 });
 app.post("/api/admin/motivation",adminAuth,async(req,res)=>{
