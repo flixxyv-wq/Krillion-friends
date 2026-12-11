@@ -79,7 +79,8 @@ button,input{font:inherit}button{cursor:pointer;border:0}.shell{max-width:1080px
  </div>
  <button id="leaveBtn" class="btn secondary" style="margin-top:14px">Leave room</button>
 </section>
-<div id="rarityOverlay" class="rarity-overlay hidden" role="dialog" aria-modal="true"><div class="reveal-backdrop"></div><div class="reveal-particles" id="revealParticles"></div><div class="reveal-content"><div class="eyebrow">YOUR ANSWER HAS BEEN SCORED</div><div id="revealIcon" class="reveal-icon">✦</div><div id="revealName" class="reveal-name">COMMON</div><div id="revealAnswer" class="reveal-answer"></div><div id="revealPoints" class="reveal-points">+10 POINTS</div><button id="revealClose" class="btn primary">Continue →</button></div></div>\n<div class="footer">KRILLION FRIENDS EDITION · MADE FOR YOUR CREW</div>
+<div id="rarityOverlay" class="rarity-overlay hidden" role="dialog" aria-modal="true"><div class="reveal-backdrop"></div><div class="reveal-particles" id="revealParticles"></div><div class="reveal-content"><div class="eyebrow">YOUR ANSWER HAS BEEN SCORED</div><div id="revealIcon" class="reveal-icon">✦</div><div id="revealName" class="reveal-name">COMMON</div><div id="revealAnswer" class="reveal-answer"></div><div id="revealPoints" class="reveal-points">+10 POINTS</div><button id="revealClose" class="btn primary">Continue →</button></div></div>
+<div class="footer">KRILLION FRIENDS EDITION · MADE FOR YOUR CREW</div>
 </div>
 <script src="/socket.io/socket.io.js"></script>
 <script>
@@ -129,7 +130,8 @@ function render(state){
   clearInterval(tick); $("timer").textContent=state.phase==="finished"?"FINAL SCORES":"ROUND COMPLETE";
   $("answerArea").classList.add("hidden"); $("resultsArea").classList.remove("hidden");
   const sorted=[...state.players].sort((a,b)=>(b.roundPoints||0)-(a.roundPoints||0)||b.score-a.score);
-  const mine=state.players.find(p=>p.id===myId)||state.players[0]; const revealKey=state.code+":"+state.round; if(state.phase==="results" && mine && lastRevealKey!==revealKey){lastRevealKey=revealKey;showRarityReveal(mine,state.round);}\n  $("roundScores").innerHTML=sorted.map((p,i)=>`<div class="score-row"><div><div style="font-weight:600">${i===0&&p.roundPoints>0?"✦ ":""}${escapeHtml(p.name)}</div><div class="hint">${escapeHtml(p.answer||"No answer")}</div><div class="rarity-line"><span class="rarity-badge rarity-${String(p.rarity||"Common").toLowerCase()}">${escapeHtml(p.rarity||"Common")}</span><span class="rarity-points">+${p.roundPoints||0} points</span></div><div class="hint">Total: ${p.score} pts</div></div><strong>+${p.roundPoints||0}</strong></div>`).join("");
+  const mine=state.players.find(p=>p.id===myId)||state.players[0]; const revealKey=state.code+":"+state.round; if(state.phase==="results" && mine && lastRevealKey!==revealKey){lastRevealKey=revealKey;showRarityReveal(mine,state.round);}
+  $("roundScores").innerHTML=sorted.map((p,i)=>`<div class="score-row"><div><div style="font-weight:600">${i===0&&p.roundPoints>0?"✦ ":""}${escapeHtml(p.name)}</div><div class="hint">${escapeHtml(p.answer||"No answer")}</div><div class="rarity-line"><span class="rarity-badge rarity-${String(p.rarity||"Common").toLowerCase()}">${escapeHtml(p.rarity||"Common")}</span><span class="rarity-points">+${p.roundPoints||0} points</span></div><div class="hint">Total: ${p.score} pts</div></div><strong>+${p.roundPoints||0}</strong></div>`).join("");
   $("nextBtn").classList.toggle("hidden",!isHost||state.phase==="finished");
   $("nextBtn").textContent=state.round>=state.totalRounds?"See final results →":"Next round →";
   $("waitingHost").classList.toggle("hidden",isHost||state.phase==="finished");
@@ -155,13 +157,15 @@ function showRarityReveal(player, round){
  overlay.classList.remove("hidden");
 }
 $("revealClose").onclick=()=> $("rarityOverlay").classList.add("hidden");
-\nfunction updateTimer(endsAt){
+
+function updateTimer(endsAt){
  clearInterval(tick);
  const update=()=>{const left=Math.max(0,Math.ceil((endsAt-Date.now())/1000));$("timer").textContent=`${left}s remaining`;$("timer").style.color=left<=10?"var(--red)":"var(--gold)";};
  update();tick=setInterval(update,250);
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-$("soloBtn").onclick=()=>{showError("");rememberUsername($("hostName").value||$("joinName").value);socket.emit("solo:create",{name:$("hostName").value||$("joinName").value,totalRounds:Number($("roundSetting")?.value)||5,roundDurationSeconds:45},r=>{if(r.ok)enterRoom(r.code,r.state);else showError(r.error);});};\n$("createBtn").onclick=()=>{showError("");rememberUsername($("hostName").value);socket.emit("room:create",{name:$("hostName").value},r=>{if(r.ok)enterRoom(r.code,r.state);else showError(r.error);});};
+$("soloBtn").onclick=()=>{showError("");rememberUsername($("hostName").value||$("joinName").value);socket.emit("solo:create",{name:$("hostName").value||$("joinName").value,totalRounds:Number($("roundSetting")?.value)||5,roundDurationSeconds:45},r=>{if(r.ok)enterRoom(r.code,r.state);else showError(r.error);});};
+$("createBtn").onclick=()=>{showError("");rememberUsername($("hostName").value);socket.emit("room:create",{name:$("hostName").value},r=>{if(r.ok)enterRoom(r.code,r.state);else showError(r.error);});};
 $("joinBtn").onclick=()=>{showError("");rememberUsername($("joinName").value);socket.emit("room:join",{name:$("joinName").value,code:$("joinCode").value},r=>{if(r.ok)enterRoom(r.code,r.state);else showError(r.error);});};
 $("joinCode").addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6));
 function saveSettings(){
