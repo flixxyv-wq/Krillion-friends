@@ -125,6 +125,19 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;ba
 @keyframes confettiFall{to{transform:translate3d(var(--drift),110vh,0) rotate(850deg);opacity:.1}}
 @media(prefers-reduced-motion:reduce){.win-card,.win-trophy,.win-confetti i{animation:none!important}}
 
+
+/* OWNER-ONLY ADMIN CENTRE */
+.admin-panel{max-width:900px;margin:18px auto;border:1px solid #b58b43;background:linear-gradient(145deg,#28213b,#0a1b2b);box-shadow:0 0 32px #bd8b3430}
+.admin-panel .eyebrow{color:#ffd36c}.admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.admin-card{padding:15px;border-radius:15px;background:#081827;border:1px solid #725d3c;min-width:0}
+.admin-card h3{margin:0 0 7px;color:#ffe2a0}.admin-card p{font-size:12px;color:var(--muted);margin:0 0 12px}
+.admin-card .field{width:100%;margin:5px 0 10px}.admin-card .btn{width:100%;margin-top:5px}
+.admin-actions{display:flex;gap:8px}.admin-actions>*{flex:1}
+.admin-status{font-size:12px;min-height:18px;color:#9be8d8;margin-top:8px}.admin-status.error{color:#ff9e9e}
+.admin-warning{font-size:11px;color:#e9c98b;margin-top:12px}
+@media(max-width:650px){.admin-grid{grid-template-columns:1fr}}
+
+.admin-message-pop .mascot-bubble{animation:adminBubblePop .55s cubic-bezier(.2,.9,.2,1)}@keyframes adminBubblePop{0%{transform:scale(.75) rotate(-3deg);opacity:.3}65%{transform:scale(1.08) rotate(2deg)}100%{transform:scale(1);opacity:1}}
 </style>
 </head>
 <body>
@@ -166,6 +179,18 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;ba
  <h3>Rarity collection</h3><div class="rarity-stats" id="rarityStats"></div>
  <div class="account-section"><div class="account-top"><div><h3 style="margin:0">Krill Buddy's look</h3><p style="margin:4px 0 0">Equip cosmetics you've unlocked.</p></div><button class="btn secondary" id="logoutBtn">Log out</button></div><div class="hint" id="equippedSummary"></div></div>
  <div class="account-section"><div class="account-top"><div><h3 style="margin:0">Cosmetic shop</h3><p style="margin:4px 0 0">Win a match to earn 100 coins.</p></div><span class="tag" id="shopBalance">0 COINS</span></div><div class="shop-grid" id="shopGrid"></div><div class="account-message" id="shopMessage"></div></div></div></div>
+ 
+<section class="panel admin-panel hidden" id="adminPanel">
+ <div class="account-top"><div><div class="eyebrow">RESTRICTED ACCESS · OWNER</div><h2 style="margin:4px 0">⚙ Admin Control Centre</h2><p style="margin:0">Manage the game, players and live surprises.</p></div><span class="tag">ADMIN</span></div>
+ <div class="admin-grid">
+  <div class="admin-card"><h3>Player management</h3><p>Select an account to manage. Player list refreshes when opened.</p><label class="setting-label">Target player<select id="adminTarget" class="field"><option value="">Loading players…</option></select></label><button id="adminRefresh" class="btn secondary">Refresh player list</button><div class="admin-status" id="adminPlayerStatus"></div></div>
+  <div class="admin-card"><h3>💰 Coin controls</h3><p>Add coins or remove them from the selected player's balance.</p><label class="setting-label">Amount<input id="adminCoinAmount" class="field" type="number" min="1" max="100000" value="100"></label><div class="admin-actions"><button id="adminAddCoins" class="btn primary">Give coins</button><button id="adminRemoveCoins" class="btn secondary">Remove coins</button></div><div class="admin-status" id="adminCoinStatus"></div></div>
+  <div class="admin-card"><h3>🎁 Cosmetic controls</h3><p>Grant a cosmetic for free or remove one from a player's collection.</p><label class="setting-label">Cosmetic<select id="adminCosmetic" class="field"></select></label><div class="admin-actions"><button id="adminGrantCosmetic" class="btn primary">Give cosmetic</button><button id="adminRemoveCosmetic" class="btn secondary">Remove cosmetic</button></div><div class="admin-status" id="adminCosmeticStatus"></div></div>
+  <div class="admin-card"><h3>✨ Force a rarity reveal</h3><p>Trigger a surprise animation on an online opponent's screen only.</p><label class="setting-label">Rarity<select id="adminRarity" class="field"><option>Common</option><option>Uncommon</option><option>Rare</option><option>Epic</option><option>Legendary</option><option>Mythic</option><option>Eternal</option><option>Divine</option></select></label><button id="adminTriggerRarity" class="btn primary">Trigger reveal on opponent</button><div class="admin-status" id="adminRarityStatus"></div></div>
+  <div class="admin-card" style="grid-column:1/-1"><h3>🫧 Krill Buddy motivation</h3><p>Send a custom message that appears in Krill Buddy's speech bubble on the opponent's screen. They won't see who sent it.</p><label class="setting-label">Your message<textarea id="adminMotivation" class="field" rows="3" maxlength="180" placeholder="You're closer than you think. Keep going!"></textarea></label><button id="adminSendMotivation" class="btn primary">Send motivation to opponent</button><div class="admin-status" id="adminMotivationStatus"></div></div>
+ </div>
+ <div class="admin-warning">Only the account configured in the server's ADMIN_USERNAME environment variable can use these controls. Opponents must be online for live animations and messages.</div>
+</section>
  <div class="home-grid">
   <div class="panel"><h2>Create a room</h2><p>Start a private lobby and invite up to 7 friends.</p><input id="hostName" class="field" maxlength="18" placeholder="Choose your username" autocomplete="nickname"><button id="createBtn" class="btn primary wide">Create private room ↗</button></div>
   <div class="panel"><h2>Join your friends</h2><p>Enter the six-character room code shared by the host.</p><input id="joinName" class="field" maxlength="18" placeholder="Choose your username" autocomplete="nickname"><input id="joinCode" class="field" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase;font-family:'DM Mono';letter-spacing:.15em"><button id="joinBtn" class="btn secondary wide">Join room →</button></div>
@@ -234,7 +259,7 @@ function renderAccount(user){
  const labels={skin:"🎨",effect:"✨",accessory:"👑"};
  $("shopGrid").innerHTML=cosmeticCatalog.map(item=>{const owned=(user.ownedCosmetics||[]).includes(item.id);const equipped=(item.type==="skin"&&user.equippedSkin===item.value)||(item.type==="effect"&&user.equippedEffect===item.value)||(item.type==="accessory"&&user.equippedAccessory===item.value);return '<div class="shop-item"><div class="shop-icon">'+labels[item.type]+'</div><strong>'+escapeHtml(item.name)+'</strong><p>'+escapeHtml(item.description)+'</p><div class="hint">'+item.price+' coins</div><button class="btn '+(owned?"secondary":"primary")+'" data-cosmetic="'+item.id+'" '+(equipped?"disabled":"")+'>'+(equipped?"Equipped":owned?"Equip":"Buy")+'</button></div>';}).join("");
  $("shopGrid").querySelectorAll("button[data-cosmetic]").forEach(b=>b.addEventListener("click",()=>cosmeticAction(b.dataset.cosmetic,(user.ownedCosmetics||[]).includes(b.dataset.cosmetic)?"equip":"buy")));
- $("shopBalance").textContent=user.coins+" COINS";$("equippedSummary").textContent="Skin: "+(user.equippedSkin||"default")+" · Effect: "+(user.equippedEffect||"none")+" · Accessory: "+(user.equippedAccessory||"none");applyCustomization(user);
+ $("shopBalance").textContent=user.coins+" COINS";$("equippedSummary").textContent="Skin: "+(user.equippedSkin||"default")+" · Effect: "+(user.equippedEffect||"none")+" · Accessory: "+(user.equippedAccessory||"none");applyCustomization(user);checkAdminAccess();
 }
 async function cosmeticAction(id,action){$("shopMessage").textContent="";try{const d=await accountRequest("/api/cosmetics/"+action,{itemId:id});renderAccount(d.user);$("shopMessage").textContent=action==="buy"?"Purchase complete! Equip it whenever you're ready.":"Cosmetic equipped!";setMascotMood("excited","Looking good! Your Krill Buddy just got an upgrade!");}catch(e){$("shopMessage").textContent=e.message;}}
 async function refreshAccount(){try{const d=await accountRequest("/api/me");cosmeticCatalog=d.cosmetics||cosmeticCatalog;renderAccount(d.user);}catch(e){$("accountMessage").textContent=e.message;}}
@@ -242,6 +267,42 @@ async function submitAccount(){ $("accountMessage").textContent="";try{const d=a
 $("registerTab").onclick=()=>setAccountMode("register");$("loginTab").onclick=()=>setAccountMode("login");$("accountSubmit").onclick=submitAccount;
 $("logoutBtn").onclick=async()=>{try{await accountRequest("/api/logout",{});}catch(e){}authToken="";localStorage.removeItem("krillionToken");accountUser=null;socket.auth={};socket.disconnect();socket.connect();$("accountProfile").classList.add("hidden");$("accountGuest").classList.remove("hidden");$("accountCoins").textContent="GUEST MODE";applyCustomization({});};
 (async()=>{try{const status=await fetch("/api/status").then(r=>r.json());cosmeticCatalog=status.cosmetics||[];if(!status.accountsEnabled)$("accountMessage").textContent="Accounts need the site owner to connect the player database.";if(authToken){const d=await accountRequest("/api/me");renderAccount(d.user);}else setAccountMode("register");}catch(e){$("accountMessage").textContent="Account service is currently unavailable.";}})();
+
+
+let isAdmin=false;
+function adminHeaders(){return{Authorization:"Bearer "+authToken,"Content-Type":"application/json"};}
+async function adminRequest(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:adminHeaders(),body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error||"Admin action failed.");return d;}
+function adminStatus(id,message,error=false){const el=$(id);el.textContent=message;el.classList.toggle("error",error);}
+async function checkAdminAccess(){
+ if(!authToken){isAdmin=false;$("adminPanel").classList.add("hidden");return;}
+ try{const d=await adminRequest("/api/admin/me");isAdmin=!!d.isAdmin;if(isAdmin){$("adminPanel").classList.remove("hidden");await loadAdminData();}else $("adminPanel").classList.add("hidden");}
+ catch(e){isAdmin=false;$("adminPanel").classList.add("hidden");}
+}
+async function loadAdminData(){
+ if(!isAdmin)return;
+ try{
+  const d=await adminRequest("/api/admin/users");
+  const selected=$("adminTarget").value;
+  $("adminTarget").innerHTML='<option value="">Choose a player…</option>'+d.users.map(u=>'<option value="'+escapeHtml(u.username.toLowerCase())+'">'+escapeHtml(u.username)+' · '+u.coins+' coins</option>').join("");
+  if(d.users.some(u=>u.username.toLowerCase()===selected))$("adminTarget").value=selected;
+  $("adminCosmetic").innerHTML=cosmeticCatalog.map(c=>'<option value="'+c.id+'">'+escapeHtml(c.name)+' ('+c.price+' coins)</option>').join("");
+  adminStatus("adminPlayerStatus",d.users.length+" player accounts loaded.");
+ }catch(e){adminStatus("adminPlayerStatus",e.message,true);}
+}
+function selectedAdminTarget(){const v=$("adminTarget").value;if(!v)throw new Error("Choose a target player first.");return v;}
+async function runAdminAction(path,payload,statusId,success){
+ try{const username=selectedAdminTarget();const d=await adminRequest(path,{username,...payload});adminStatus(statusId,success+(d.player?" New balance: "+d.player.coins+" coins.":""),false);await loadAdminData();}
+ catch(e){adminStatus(statusId,e.message,true);}
+}
+$("adminRefresh").onclick=loadAdminData;
+$("adminAddCoins").onclick=()=>{const amount=Number($("adminCoinAmount").value);runAdminAction("/api/admin/coins",{amount,mode:"add"},"adminCoinStatus","Coins added.");};
+$("adminRemoveCoins").onclick=()=>{const amount=Number($("adminCoinAmount").value);runAdminAction("/api/admin/coins",{amount,mode:"remove"},"adminCoinStatus","Coins removed.");};
+$("adminGrantCosmetic").onclick=()=>runAdminAction("/api/admin/cosmetic",{itemId:$("adminCosmetic").value,mode:"grant"},"adminCosmeticStatus","Cosmetic granted.");
+$("adminRemoveCosmetic").onclick=()=>runAdminAction("/api/admin/cosmetic",{itemId:$("adminCosmetic").value,mode:"remove"},"adminCosmeticStatus","Cosmetic removed.");
+$("adminTriggerRarity").onclick=()=>runAdminAction("/api/admin/rarity",{rarity:$("adminRarity").value},"adminRarityStatus","Rarity reveal sent!");
+$("adminSendMotivation").onclick=()=>runAdminAction("/api/admin/motivation",{message:$("adminMotivation").value},"adminMotivationStatus","Krill Buddy delivered your message!");
+socket.on("admin:rarity",data=>{showRarityReveal({rarity:data.rarity,answer:data.answer||"A surprise from Krill Buddy!",roundPoints:data.points||0});setMascotMood("excited","A surprise rarity reveal! Keep diving, champion!");});
+socket.on("admin:motivation",data=>{setMascotMood("excited",data.message);const dock=$("mascotDock");dock.classList.remove("admin-message-pop");void dock.offsetWidth;dock.classList.add("admin-message-pop");});
 
 function showError(message){ $("homeError").textContent = message || ""; }
 function enterRoom(code,state){
