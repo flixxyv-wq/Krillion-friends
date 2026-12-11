@@ -66,6 +66,27 @@ The server creates its account and session tables automatically on first startup
 - Guest games still work, but guest progress is not saved to an account.
 - Keep the database URL private. Never put it in the website code or commit it to GitHub.
 
+
+## Owner-only admin panel
+
+To enable the private Admin Control Centre:
+
+1. Register your own normal player account in the game first.
+2. In Render → your Krillion Friends Web Service → **Environment**, add:
+   - Key: `ADMIN_USERNAME`
+   - Value: your exact account username (not your password).
+3. Save changes and redeploy.
+
+Only the account whose username matches `ADMIN_USERNAME` can access the admin API and dashboard. Do not share your account credentials or set this variable to a username belonging to another player.
+
+Admin controls include:
+- Add or remove a player's Krill Coins.
+- Grant or remove cosmetics.
+- Trigger a rarity reveal on an online opponent's screen.
+- Send custom Krill Buddy motivation to an online opponent. The message appears only on that opponent's screen.
+
+Live rarity reveals and motivation messages require the target player to be logged in and online. Account and economy changes are saved in PostgreSQL.
+
 ## Important limitations
 - Active rooms are stored in server memory. A server restart or redeploy ends active rooms.
 - Account progress is stored in PostgreSQL and is not lost when the web service restarts.
