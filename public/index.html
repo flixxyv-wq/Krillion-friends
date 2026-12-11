@@ -205,12 +205,14 @@ function render(state){
  $("roundLabel").textContent=`ROUND ${Math.min(state.round,state.totalRounds)} / ${state.totalRounds}`;
  $("question").textContent=state.question;
  if(state.phase==="playing"){
+  const meForMascot=state.players.find(p=>p.id===myId); setMascotMood(meForMascot?.submitted?"waiting":"playing");
   $("answerArea").classList.remove("hidden"); $("resultsArea").classList.add("hidden");
   const me=state.players.find(p=>p.id===myId);
   if(me?.submitted){$("answerInput").disabled=true;$("submitBtn").disabled=true;$("answerStatus").textContent="Locked in! Waiting for the other players…";}
   else{$("answerInput").disabled=false;$("submitBtn").disabled=false;$("answerStatus").textContent="One answer per round. Make it count.";}
   updateTimer(state.endsAt);
  } else {
+  setMascotMood(state.phase==="finished"?"finished":"results");
   clearInterval(tick); $("timer").textContent=state.phase==="finished"?"FINAL SCORES":"ROUND COMPLETE";
   $("answerArea").classList.add("hidden"); $("resultsArea").classList.remove("hidden");
   const sorted=[...state.players].sort((a,b)=>(b.roundPoints||0)-(a.roundPoints||0)||b.score-a.score);
