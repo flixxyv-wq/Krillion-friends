@@ -112,6 +112,19 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;ba
 @keyframes accessoryBob{50%{transform:translateY(-5px) rotate(8deg)}}
 @media(max-width:650px){.account-stats{grid-template-columns:repeat(2,1fr)}.rarity-stats{grid-template-columns:repeat(2,1fr)}.shop-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:390px){.shop-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.rarity-overlay:before,.reveal-content:after,.rarity-overlay .reveal-icon,#mascotDock:after{animation:none!important}}
+
+.win-celebration{position:fixed;inset:0;z-index:1100;display:grid;place-items:center;background:#020912eF;overflow:hidden;padding:20px}
+.win-card{position:relative;z-index:2;width:min(480px,100%);padding:36px 24px;text-align:center;border:1px solid #ffe28b;border-radius:28px;background:linear-gradient(150deg,#25344c,#0b1c2b);box-shadow:0 0 55px #ffcf5b88,0 0 130px #9b68ff55;animation:winCardIn .8s cubic-bezier(.16,.9,.25,1) both}
+.win-trophy{font-size:76px;filter:drop-shadow(0 0 22px #ffd36c);animation:trophyBounce 1.2s ease-in-out infinite}
+.win-title{font-size:clamp(34px,8vw,54px);font-weight:900;letter-spacing:-.04em;background:linear-gradient(90deg,#fff0a1,#ffb83f,#fff8cf);-webkit-background-clip:text;background-clip:text;color:transparent}
+.win-coins{font:800 22px 'DM Mono';color:#ffe28b;margin:14px 0}
+.win-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.win-confetti i{position:absolute;left:var(--x);top:-15px;width:var(--w);height:var(--h);background:var(--c);border-radius:3px;animation:confettiFall var(--d) linear var(--delay) both}
+@keyframes winCardIn{from{opacity:0;transform:translateY(35px) scale(.75)}to{opacity:1;transform:none}}
+@keyframes trophyBounce{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-12px) rotate(5deg) scale(1.08)}}
+@keyframes confettiFall{to{transform:translate3d(var(--drift),110vh,0) rotate(850deg);opacity:.1}}
+@media(prefers-reduced-motion:reduce){.win-card,.win-trophy,.win-confetti i{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -170,6 +183,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;ba
  </div>
  <button id="leaveBtn" class="btn secondary" style="margin-top:14px">Leave room</button>
 </section>
+<div id="winCelebration" class="win-celebration hidden"><div class="win-confetti" id="winConfetti"></div><div class="win-card"><div class="win-trophy">🏆</div><div class="eyebrow">VICTORY DIVE</div><div class="win-title">YOU WON!</div><p>You out-dived the crew. Your legend grows.</p><div class="win-coins">+100 KRILL COINS</div><button id="winClose" class="btn primary">Claim your victory →</button></div></div>
 <div id="rarityOverlay" class="rarity-overlay hidden" role="dialog" aria-modal="true"><div class="reveal-backdrop"></div><div class="reveal-particles" id="revealParticles"></div><div class="reveal-content"><div class="eyebrow">YOUR ANSWER HAS BEEN SCORED</div><div id="revealIcon" class="reveal-icon">✦</div><div id="revealName" class="reveal-name">COMMON</div><div id="revealAnswer" class="reveal-answer"></div><div id="revealPoints" class="reveal-points">+10 POINTS</div><button id="revealClose" class="btn primary">Continue →</button></div></div>
 <div class="footer">KRILLION FRIENDS EDITION · MADE FOR YOUR CREW</div>
 </div>
@@ -177,7 +191,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;ba
 <script>
 let authToken=localStorage.getItem("krillionToken")||"";
 const socket = io({auth:{token:authToken}});
-let accountUser=null, cosmeticCatalog=[];
+let accountUser=null, cosmeticCatalog=[], winShownKey="";
 const $ = id => document.getElementById(id);
 const savedUsername = localStorage.getItem("krillionUsername") || "";
 $("hostName").value = savedUsername;
@@ -275,6 +289,8 @@ function render(state){
   $("waitingHost").classList.toggle("hidden",isHost||state.phase==="finished");
   if(state.phase==="finished"){
    const winner=[...state.players].sort((a,b)=>b.score-a.score)[0];
+   const topScore=winner?winner.score:0; const isWinner=!state.solo&&state.players.some(p=>p.id===myId&&p.score===topScore);
+   const winKey=state.code+":win"; if(isWinner&&winShownKey!==winKey){winShownKey=winKey;showWinCelebration();setTimeout(()=>{if(authToken)refreshAccount();},1600);}
    $("question").textContent=winner?`${winner.name} takes the crown!`:"Dive complete!";
    const me=state.players.find(p=>p.id===myId)||state.players[0]; const history=me.history||[];
    $("roundScores").innerHTML=`<div class="history-summary"><span>YOUR FINAL SCORE</span><strong>${me.score} pts</strong></div><h3>Question-by-question results</h3><div class="match-history">${history.map((item,i)=>`<div class="history-card"><div><div class="q">${i+1}. ${escapeHtml(item.question)}</div><div class="a">Your answer: ${escapeHtml(item.answer)}</div><div class="rarity-line"><span class="rarity-badge rarity-${String(item.rarity).toLowerCase()}">${escapeHtml(item.rarity)}</span></div></div><div class="history-points">+${item.points} pts</div></div>`).join("")}</div>`;
@@ -282,6 +298,15 @@ function render(state){
   }
  }
 }
+
+function showWinCelebration(){
+ const layer=$("winCelebration"),confetti=$("winConfetti");confetti.innerHTML="";
+ const colors=["#ffe28b","#5de1d0","#c18aff","#ff83bd","#ffffff","#69c9ff"];
+ for(let i=0;i<85;i++){const p=document.createElement("i");p.style.setProperty("--x",Math.random()*100+"%");p.style.setProperty("--w",(4+Math.random()*7)+"px");p.style.setProperty("--h",(7+Math.random()*12)+"px");p.style.setProperty("--c",colors[i%colors.length]);p.style.setProperty("--d",(2.2+Math.random()*2.2)+"s");p.style.setProperty("--delay",(Math.random()*.9)+"s");p.style.setProperty("--drift",(Math.random()*260-130)+"px");confetti.appendChild(p);}
+ layer.classList.remove("hidden");setMascotMood("excited","WE DID IT! A champion's dive! Spend those coins wisely!");
+}
+$("winClose").onclick=()=>{$("winCelebration").classList.add("hidden");if(authToken&&typeof refreshAccount==="function")refreshAccount();};
+
 function showRarityReveal(player, round){
  const tier=String(player.rarity||"Common").toLowerCase();
  const styles={common:["#c4d0d5","#8b9aa3","✦",8],uncommon:["#71dc9b","#31c878","✧",14],rare:["#69c9ff","#299dff","✦",22],epic:["#c18aff","#974bff","✧",32],legendary:["#ffd36c","#ffb52b","★",46],mythic:["#ff83bd","#974bff","✹",62],eternal:["#72f0e4","#2be4d0","❖",82],divine:["#fff0a1","#a77cff","✺",110]};
