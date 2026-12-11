@@ -55,11 +55,74 @@ button,input{font:inherit}button{cursor:pointer;border:0}.shell{max-width:1080px
 .history-summary{display:flex;justify-content:space-between;align-items:center;padding:17px;border-radius:15px;background:#12394a;margin:15px 0;font-weight:700}
 @media(max-width:600px){.reveal-content{padding:30px 16px}.history-card{grid-template-columns:1fr}.history-card .history-points{text-align:left}}
 @media(prefers-reduced-motion:reduce){.particle{display:none}.reveal-content,.reveal-icon{animation:none!important}}
+
+/* KRILLION MASCOT + VISUAL POLISH */
+:root{--aqua:#63f4df;--deep:#04121d;--glass:#0b2938}
+body{background:radial-gradient(ellipse at 12% 12%,#14516a66,transparent 32%),radial-gradient(ellipse at 88% 72%,#124c5266,transparent 30%),linear-gradient(145deg,#04121d,#082535 55%,#04131e);background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;background-image:radial-gradient(#8de9ee 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(180deg,#000,transparent 85%)}
+.shell{position:relative;z-index:1}
+.panel{backdrop-filter:blur(14px);background:linear-gradient(145deg,#103849eF,#071e2deF);border-color:#286174;box-shadow:0 22px 65px #0005,inset 0 1px #ffffff0c;transition:transform .25s,border-color .25s,box-shadow .25s}
+.home-grid .panel:hover{transform:translateY(-4px);border-color:#5de1d088;box-shadow:0 25px 70px #0007,0 0 28px #5de1d018}
+.hero h1{text-shadow:0 8px 35px #0008}
+.hero h1 span{background:linear-gradient(100deg,#6cf4df,#9deaff 55%,#d1b8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{position:relative;overflow:hidden}.btn:after{content:"";position:absolute;inset:0;transform:translateX(-130%);background:linear-gradient(100deg,transparent,#ffffff38,transparent);transition:transform .6s}.btn:hover:after{transform:translateX(130%)}
+.logo{border-radius:15px;box-shadow:0 0 28px #5de1d044,inset 0 0 18px #5de1d022}
+.mascot-dock{position:fixed;z-index:50;right:22px;bottom:18px;display:flex;align-items:flex-end;gap:10px;max-width:min(360px,calc(100vw - 28px));pointer-events:none}
+.mascot-bubble{position:relative;max-width:230px;padding:12px 15px;border:1px solid #4f9aaa;border-radius:16px 16px 4px 16px;background:linear-gradient(145deg,#123b4bF5,#081e2bf5);box-shadow:0 12px 35px #0008;color:#eaffff;font-size:13px;line-height:1.35;animation:bubbleIn .45s cubic-bezier(.2,.8,.2,1) both}
+.mascot-bubble strong{display:block;color:var(--aqua);font:10px 'DM Mono';letter-spacing:.14em;margin-bottom:4px}
+.krill-mascot{width:88px;height:100px;flex:0 0 auto;filter:drop-shadow(0 8px 18px #0008);animation:mascotFloat 3s ease-in-out infinite;transform-origin:50% 80%}
+.krill-body{transform-origin:50% 55%;animation:mascotBob 2.2s ease-in-out infinite}
+.krill-fin-left{transform-origin:75% 15%;animation:finWave 1.1s ease-in-out infinite}
+.krill-fin-right{transform-origin:25% 15%;animation:finWave 1.1s .2s ease-in-out infinite}
+.krill-tail{transform-origin:50% 10%;animation:tailSwish 1.5s ease-in-out infinite}
+.krill-eye{transform-origin:center;animation:mascotBlink 4.2s infinite}
+.mascot-dock.excited .krill-mascot{animation:mascotHop .65s ease-in-out 2}
+.mascot-dock.excited .krill-body{animation:mascotCelebrate .5s ease-in-out 3}
+.mascot-dock.focus .krill-mascot{animation:mascotFocus 1.5s ease-in-out infinite}
+.mascot-dock.worried .krill-mascot{animation:mascotWobble .35s ease-in-out 3}
+@keyframes mascotFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
+@keyframes mascotBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes finWave{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(18deg)}}
+@keyframes tailSwish{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes mascotBlink{0%,45%,48%,100%{transform:scaleY(1)}46.5%{transform:scaleY(.12)}}
+@keyframes mascotHop{0%,100%{transform:translateY(0)}40%{transform:translateY(-20px) rotate(7deg)}70%{transform:translateY(0) rotate(-5deg)}}
+@keyframes mascotCelebrate{50%{transform:rotate(7deg) scale(1.06)}}
+@keyframes mascotFocus{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-4deg)}}
+@keyframes mascotWobble{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+@keyframes bubbleIn{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
+@media(max-width:600px){.mascot-dock{right:10px;bottom:10px;gap:5px}.krill-mascot{width:66px;height:78px}.mascot-bubble{max-width:190px;font-size:12px;padding:10px 12px}.footer{padding-bottom:95px}}
+@media(prefers-reduced-motion:reduce){.krill-mascot,.krill-body,.krill-fin-left,.krill-fin-right,.krill-tail,.krill-eye,.mascot-dock.excited .krill-mascot,.mascot-dock.focus .krill-mascot,.mascot-dock.worried .krill-mascot{animation:none!important}}
+
 </style>
 </head>
 <body>
 <div class="shell">
 <header class="top"><div class="brand"><div class="logo">✦</div> KRILLION <span style="color:var(--cyan)">FRIENDS</span></div><div class="tag">PRIVATE MULTIPLAYER</div></header>
+
+<div class="mascot-dock" id="mascotDock" aria-live="polite">
+ <div class="mascot-bubble" id="mascotBubble"><strong>KRILL BUDDY</strong><span id="mascotMessage">Ready to dive? Your next rare answer is waiting.</span></div>
+ <svg class="krill-mascot" viewBox="0 0 110 125" role="img" aria-label="Krill Buddy, your cheerful game companion">
+  <defs><linearGradient id="krillShell" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a7fff0"/><stop offset=".48" stop-color="#42cdbd"/><stop offset="1" stop-color="#167f9b"/></linearGradient><linearGradient id="krillBelly" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff4d2"/><stop offset="1" stop-color="#ffd0a8"/></linearGradient></defs>
+  <g class="krill-tail"><path d="M43 91 Q20 103 27 119 Q43 115 51 99Z" fill="#25a6ad" stroke="#a7fff0" stroke-width="2"/><path d="M59 92 Q84 104 79 119 Q63 115 54 99Z" fill="#25a6ad" stroke="#a7fff0" stroke-width="2"/></g>
+  <g class="krill-body">
+   <path d="M35 42 Q12 20 21 8 Q39 13 45 36" fill="none" stroke="#70e9da" stroke-width="3" stroke-linecap="round"/>
+   <path d="M75 42 Q98 20 89 8 Q71 13 65 36" fill="none" stroke="#70e9da" stroke-width="3" stroke-linecap="round"/>
+   <path class="krill-fin-left" d="M30 53 Q8 42 9 59 Q18 71 35 66Z" fill="#2bb4b4" stroke="#9effed" stroke-width="2"/>
+   <path class="krill-fin-right" d="M80 53 Q102 42 101 59 Q92 71 75 66Z" fill="#2bb4b4" stroke="#9effed" stroke-width="2"/>
+   <ellipse cx="55" cy="67" rx="34" ry="39" fill="url(#krillShell)" stroke="#b8fff1" stroke-width="2.5"/>
+   <ellipse cx="55" cy="77" rx="22" ry="24" fill="url(#krillBelly)" opacity=".96"/>
+   <path d="M34 54 Q55 43 76 54" fill="none" stroke="#d5fff5" stroke-width="2" opacity=".8"/>
+   <ellipse class="krill-eye" cx="43" cy="61" rx="4.5" ry="6" fill="#073342"/><ellipse class="krill-eye" cx="67" cy="61" rx="4.5" ry="6" fill="#073342"/>
+   <circle cx="44.5" cy="59" r="1.5" fill="white"/><circle cx="68.5" cy="59" r="1.5" fill="white"/>
+   <path d="M49 72 Q55 79 62 72" fill="none" stroke="#a84e65" stroke-width="2.5" stroke-linecap="round"/>
+   <circle cx="34" cy="72" r="4" fill="#ff9eaa" opacity=".75"/><circle cx="76" cy="72" r="4" fill="#ff9eaa" opacity=".75"/>
+   <path d="M39 91 Q55 98 71 91" fill="none" stroke="#168b93" stroke-width="2" opacity=".7"/>
+   <path d="M46 102 Q55 107 64 102" fill="none" stroke="#a7fff0" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <path d="M30 35 Q20 21 13 28 M80 35 Q90 21 97 28" fill="none" stroke="#b4fff0" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="13" cy="28" r="3" fill="#fff1a8"/><circle cx="97" cy="28" r="3" fill="#fff1a8"/>
+ </svg>
+</div>
 <section id="home">
  <div class="hero"><div class="eyebrow">THE DEEPER YOU DIVE, THE RARER THE FIND</div><h1>Find the <span>rare</span> one.</h1><div class="sub">A word-hunting showdown for you and your friends.</div></div>
  <div class="home-grid">
@@ -92,9 +155,30 @@ $("joinName").value = savedUsername;
 function rememberUsername(value){const name=String(value||"").trim().slice(0,18);if(name){localStorage.setItem("krillionUsername",name);$("hostName").value=name;$("joinName").value=name;}}
 let myId = null, roomCode = null, roomState = null, tick = null, lastRevealKey = "";
 socket.on("connect", () => { myId = socket.id; });
+
+const mascotLines={
+ home:["Ready to dive? Your next rare answer is waiting.","Think outside the tank. The strangest answer can be the rarest!","I believe in your brainpower. Let's find something legendary."],
+ lobby:["Gather the crew. This dive is better together!","Pick your settings, captain. I'll keep the bubbles ready.","Your friends are here. Time to make a splash."],
+ playing:["You've got this! Trust your first clever thought.","Go beyond the obvious. Rare finds hide in unexpected places.","Take a breath, think weird, and lock in your answer.","A brilliant answer can come from anywhere. Keep exploring."],
+ waiting:["Answer locked! Nice work. Now let's see what everyone found.","Patience, deep-sea genius. The reveal is coming!"],
+ results:["Every answer is a new discovery. Let's see your rarity!","Whatever the result, the next round is another chance to shine."],
+ finished:["Dive complete! Look at everything you discovered.","Every great explorer gets better with every dive. Run it back?"]
+};
+let mascotLast="";
+function setMascotMood(mood,message){
+ const dock=$("mascotDock");if(!dock)return;
+ const pool=mascotLines[mood]||mascotLines.home;
+ const line=message||pool[Math.floor(Math.random()*pool.length)];
+ if(line!==mascotLast){$("mascotMessage").textContent=line;mascotLast=line;}
+ dock.classList.remove("excited","focus","worried");
+ if(mood==="results"||mood==="finished")dock.classList.add("excited");
+ else if(mood==="playing")dock.classList.add("focus");
+ else if(mood==="waiting")dock.classList.add("worried");
+}
+
 function showError(message){ $("homeError").textContent = message || ""; }
 function enterRoom(code,state){
- roomCode=code; $("home").classList.add("hidden"); $("room").classList.remove("hidden");
+ roomCode=code; $("home").classList.add("hidden"); $("room").classList.remove("hidden"); setMascotMood("lobby");
  $("roomCode").textContent=code; render(state);
 }
 function render(state){
@@ -114,7 +198,7 @@ function render(state){
  $("hostHint").textContent=isHost?"You are the host. Start when everyone has joined.":"The host will start the game when everyone is ready.";
  $("lobbyPanel").classList.toggle("hidden",state.phase!=="lobby");
  $("gamePanel").classList.toggle("hidden",state.phase==="lobby");
- if(state.phase==="lobby"){ $("phaseLabel").textContent="PRIVATE LOBBY"; $("roomTitle").textContent="Waiting for players"; $("roomSub").textContent="Share the room code with your friends."; return; }
+ if(state.phase==="lobby"){ setMascotMood("lobby"); $("phaseLabel").textContent="PRIVATE LOBBY"; $("roomTitle").textContent="Waiting for players"; $("roomSub").textContent="Share the room code with your friends."; return; }
  $("phaseLabel").textContent=state.phase==="playing"?"LIVE ROUND":state.phase==="finished"?"GAME COMPLETE":"ROUND RESULTS";
  $("roomTitle").textContent=state.phase==="finished"?"The dive is complete":`Round ${Math.min(state.round,state.totalRounds)}`;
  $("roomSub").textContent=state.solo?"Practice mode · test your answers and rarity.":(state.phase==="playing"?"Find an answer nobody else will think of.":"See who found the rarest answer.");
@@ -160,7 +244,7 @@ $("revealClose").onclick=()=> $("rarityOverlay").classList.add("hidden");
 
 function updateTimer(endsAt){
  clearInterval(tick);
- const update=()=>{const left=Math.max(0,Math.ceil((endsAt-Date.now())/1000));$("timer").textContent=`${left}s remaining`;$("timer").style.color=left<=10?"var(--red)":"var(--gold)";};
+ const update=()=>{const left=Math.max(0,Math.ceil((endsAt-Date.now())/1000));$("timer").textContent=`${left}s remaining`;$("timer").style.color=left<=10?"var(--red)":"var(--gold)";if(left===10)setMascotMood("playing","Only 10 seconds! Trust your instincts and lock in that answer!");};
  update();tick=setInterval(update,250);
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
