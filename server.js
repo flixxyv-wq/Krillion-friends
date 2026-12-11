@@ -490,9 +490,9 @@ function startRound(room) {
   if (room.roundIndex >= room.totalRounds) {
     room.phase = "finished";
     room.question = "Dive complete!";
-    persistMatch(room);
     room.endsAt = null;
-    emitRoom(room);
+    room.saving=true;
+    persistMatch(room).finally(()=>{room.saving=false;emitRoom(room);});
     return;
   }
   room.phase = "playing";
@@ -525,8 +525,8 @@ io.on("connection", socket => {
 
   socket.on("solo:create", ({ name, totalRounds, roundDurationSeconds, daily } = {}, cb = () => {}) => {
     const playerName = socket.username || clean(name, 18) || "Player";
-    const rounds = Math.max(1, Math.min(50, Number(totalRounds) || DEFAULT_ROUNDS));
-    const seconds = Math.max(15, Math.min(180, Number(roundDurationSeconds) || DEFAULT_ROUND_SECONDS));
+    const rounds = daily ? 5 : Math.max(1, Math.min(50, Math.floor(Number(totalRounds) || DEFAULT_ROUNDS)));
+    const seconds = daily ? 45 : Math.max(15, Math.min(180, Math.floor(Number(roundDurationSeconds) || DEFAULT_ROUND_SECONDS)));
     const roomCode = code();
     const player = { id: socket.id, userId: socket.userId || null, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
     const room = { code: roomCode, hostId: socket.id, players: [player], phase: "lobby", roundIndex: -1, question: "", endsAt: null,
@@ -555,7 +555,7 @@ io.on("connection", socket => {
     const room = rooms.get(clean(roomCode, 6).toUpperCase());
     if (!room) return cb?.({ ok: false, error: "Room not found." });
     if (room.hostId !== socket.id) return cb?.({ ok: false, error: "Only the host can change settings." });
-    if (room.phase !== "lobby") return cb?.({ ok: false, error: "Settings are locked after the game starts." });
+    if (room.phase !== "lobby" || room.daily) return cb?.({ ok: false, error: "Settings are locked for this challenge." });
     const rounds=Number(totalRounds), seconds=Number(roundDurationSeconds);
     if (!Number.isInteger(rounds)||rounds<MIN_ROUNDS||rounds>MAX_ROUNDS||!Number.isInteger(seconds)||seconds<MIN_ROUND_SECONDS||seconds>MAX_ROUND_SECONDS) return cb?.({ok:false,error:"Choose 1–50 questions and 15–180 seconds per question."});
     room.totalRounds=rounds; room.roundDurationSeconds=seconds; room.questionDeck=shuffle([...QUESTIONS]).slice(0,rounds);
@@ -566,7 +566,7 @@ io.on("connection", socket => {
     const room = rooms.get(clean(roomCode, 6).toUpperCase());
     if (!room) return cb?.({ ok: false, error: "Room not found." });
     if (room.hostId !== socket.id) return cb?.({ ok: false, error: "Only the host can start." });
-    if (!["lobby","finished"].includes(room.phase) || (!room.solo && room.players.length < 2)) return cb?.({ ok: false, error: "You need at least 2 players in the lobby." });
+    if (room.saving || !["lobby","finished"].includes(room.phase) || (!room.solo && room.players.length < 2)) return cb?.({ ok: false, error: "You need at least 2 players in the lobby." });
     room.roundIndex = -1;
     room.statsSaved = false;
     room.matchId=(room.matchId||0)+1;
