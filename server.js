@@ -14,6 +14,44 @@ app.use(express.static(publicDir));
 app.get("/", (_req, res) => res.sendFile(path.join(publicDir, "index.html")));
 app.get("/health", (_req, res) => res.json({ ok: true }));
 
+const { Pool } = require("pg");
+const bcrypt = require("bcryptjs");
+const pool = process.env.DATABASE_URL ? new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes("localhost")?false:{rejectUnauthorized:false}}) : null;
+const cosmetics = [
+ {id:"skin-coral",name:"Coral Glow",type:"skin",price:150,description:"Warm coral colour shift.",value:"hue-20"},
+ {id:"skin-violet",name:"Deep Violet",type:"skin",price:250,description:"Mysterious violet shimmer.",value:"hue-250"},
+ {id:"skin-gold",name:"Golden Krill",type:"skin",price:500,description:"A legendary golden look.",value:"hue-gold"},
+ {id:"skin-arctic",name:"Arctic Ice",type:"skin",price:350,description:"Cool icy blue tones.",value:"hue-ice"},
+ {id:"effect-aura",name:"Bubble Aura",type:"effect",price:200,description:"A soft bubble glow.",value:"aura"},
+ {id:"effect-flare",name:"Star Flare",type:"effect",price:400,description:"A bright sparkling aura.",value:"flare"},
+ {id:"effect-prism",name:"Prismatic Burst",type:"effect",price:700,description:"A shifting rainbow glow.",value:"prism"},
+ {id:"accessory-crown",name:"Mini Crown",type:"accessory",price:300,description:"A tiny crown for Krill Buddy.",value:"crown"},
+ {id:"accessory-halo",name:"Diver Halo",type:"accessory",price:450,description:"A floating halo.",value:"halo"}
+];
+const dbReady=(async()=>{
+ if(!pool)return;
+ await pool.query(`CREATE TABLE IF NOT EXISTS krill_users(
+ id BIGSERIAL PRIMARY KEY,username TEXT NOT NULL,username_key TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,
+ coins INTEGER NOT NULL DEFAULT 0,wins INTEGER NOT NULL DEFAULT 0,games INTEGER NOT NULL DEFAULT 0,
+ rarities JSONB NOT NULL DEFAULT '{"Common":0,"Uncommon":0,"Rare":0,"Epic":0,"Legendary":0,"Mythic":0,"Eternal":0,"Divine":0}'::jsonb,
+ owned_cosmetics JSONB NOT NULL DEFAULT '[]'::jsonb,equipped_skin TEXT NOT NULL DEFAULT 'default',
+ equipped_effect TEXT NOT NULL DEFAULT 'none',equipped_accessory TEXT NOT NULL DEFAULT 'none',created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+ CREATE TABLE IF NOT EXISTS krill_sessions(token_hash TEXT PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES krill_users(id) ON DELETE CASCADE,expires_at TIMESTAMPTZ NOT NULL);`);
+ await pool.query("DELETE FROM krill_sessions WHERE expires_at<NOW()");
+})();
+const tokenHash=t=>crypto.createHash("sha256").update(t).digest("hex");
+function safeUser(r){return{id:String(r.id),username:r.username,coins:r.coins,wins:r.wins,games:r.games,rarities:r.rarities,ownedCosmetics:r.owned_cosmetics,equippedSkin:r.equipped_skin,equippedEffect:r.equipped_effect,equippedAccessory:r.equipped_accessory};}
+async function accountAuth(req,res,next){try{await dbReady;if(!pool)return res.status(503).json({error:"Account database is not configured yet."});const t=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(!t)return res.status(401).json({error:"Please log in first."});const r=await pool.query("SELECT u.* FROM krill_sessions s JOIN krill_users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[tokenHash(t)]);if(!r.rowCount)return res.status(401).json({error:"Session expired. Please log in again."});req.user=r.rows[0];next();}catch(e){console.error(e);res.status(500).json({error:"Account service error."});}}
+app.use(express.json({limit:"20kb"}));
+app.get("/api/status",(_q,res)=>res.json({accountsEnabled:!!pool,cosmetics}));
+app.post("/api/register",async(req,res)=>{try{await dbReady;if(!pool)return res.status(503).json({error:"Account database is not configured yet."});const username=clean(req.body.username,18),key=username.toLowerCase(),password=String(req.body.password||"");if(!/^[a-zA-Z0-9_]{3,18}$/.test(username))return res.status(400).json({error:"Username must be 3–18 letters, numbers or underscores."});if(password.length<8||password.length>72)return res.status(400).json({error:"Password must be at least 8 characters."});const hash=await bcrypt.hash(password,12);const r=await pool.query("INSERT INTO krill_users(username,username_key,password_hash) VALUES($1,$2,$3) RETURNING *",[username,key,hash]);const token=crypto.randomBytes(32).toString("hex");await pool.query("INSERT INTO krill_sessions(token_hash,user_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 days')",[tokenHash(token),r.rows[0].id]);res.json({ok:true,token,user:safeUser(r.rows[0])});}catch(e){if(e.code==="23505")return res.status(409).json({error:"That username is already taken."});console.error(e);res.status(500).json({error:"Could not create account."});}});
+app.post("/api/login",async(req,res)=>{try{await dbReady;if(!pool)return res.status(503).json({error:"Account database is not configured yet."});const key=String(req.body.username||"").trim().toLowerCase(),r=await pool.query("SELECT * FROM krill_users WHERE username_key=$1",[key]);if(!r.rowCount||!await bcrypt.compare(String(req.body.password||""),r.rows[0].password_hash))return res.status(401).json({error:"Username or password is incorrect."});const token=crypto.randomBytes(32).toString("hex");await pool.query("INSERT INTO krill_sessions(token_hash,user_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 days')",[tokenHash(token),r.rows[0].id]);res.json({ok:true,token,user:safeUser(r.rows[0])});}catch(e){console.error(e);res.status(500).json({error:"Could not log in."});}});
+app.get("/api/me",accountAuth,async(req,res)=>res.json({user:safeUser(req.user),cosmetics}));
+app.post("/api/logout",accountAuth,async(req,res)=>{const t=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");await pool.query("DELETE FROM krill_sessions WHERE token_hash=$1",[tokenHash(t)]);res.json({ok:true});});
+app.post("/api/cosmetics/buy",accountAuth,async(req,res)=>{const item=cosmetics.find(c=>c.id===req.body.itemId);if(!item)return res.status(404).json({error:"Cosmetic not found."});const c=await pool.connect();try{await c.query("BEGIN");const r=await c.query("SELECT coins,owned_cosmetics FROM krill_users WHERE id=$1 FOR UPDATE",[req.user.id]);if(r.rows[0].owned_cosmetics.includes(item.id)){await c.query("ROLLBACK");return res.status(409).json({error:"You already own this item."});}if(r.rows[0].coins<item.price){await c.query("ROLLBACK");return res.status(400).json({error:"Not enough coins yet."});}await c.query("UPDATE krill_users SET coins=coins-$1,owned_cosmetics=owned_cosmetics||$2::jsonb WHERE id=$3",[item.price,JSON.stringify([item.id]),req.user.id]);await c.query("COMMIT");const u=await pool.query("SELECT * FROM krill_users WHERE id=$1",[req.user.id]);res.json({ok:true,user:safeUser(u.rows[0])});}catch(e){await c.query("ROLLBACK");console.error(e);res.status(500).json({error:"Purchase failed."});}finally{c.release();}});
+app.post("/api/cosmetics/equip",accountAuth,async(req,res)=>{const item=cosmetics.find(c=>c.id===req.body.itemId);if(!item||!req.user.owned_cosmetics.includes(item.id))return res.status(400).json({error:"You do not own that cosmetic."});const col=item.type==="skin"?"equipped_skin":item.type==="effect"?"equipped_effect":"equipped_accessory";await pool.query("UPDATE krill_users SET "+col+"=$1 WHERE id=$2",[item.value,req.user.id]);const u=await pool.query("SELECT * FROM krill_users WHERE id=$1",[req.user.id]);res.json({ok:true,user:safeUser(u.rows[0])});});
+
+
 const MAX_PLAYERS = 8;
 const DEFAULT_ROUNDS = 5;
 const DEFAULT_ROUND_SECONDS = 45;
@@ -328,11 +366,22 @@ function finishRound(room) {
   }
   emitRoom(room);
 }
+
+async function persistMatch(room){
+ if(!pool||room.statsSaved)return;room.statsSaved=true;
+ const high=Math.max(...room.players.map(p=>p.score));
+ for(const p of room.players){if(!p.userId)continue;const won=!room.solo&&p.score===high;const counts={};for(const h of p.history||[])counts[h.rarity]=(counts[h.rarity]||0)+1;
+ try{await pool.query("UPDATE krill_users SET games=games+1,wins=wins+$1,coins=coins+$2 WHERE id=$3",[won?1:0,won?100:0,p.userId]);
+  for(const [rarity,count] of Object.entries(counts))await pool.query("UPDATE krill_users SET rarities=jsonb_set(rarities,ARRAY[$1],to_jsonb(COALESCE((rarities->>$1)::int,0)+$2),true) WHERE id=$3",[rarity,count,p.userId]);
+ }catch(e){console.error("Could not save player progression:",e);}}
+}
+
 function startRound(room) {
   room.roundIndex++;
   if (room.roundIndex >= room.totalRounds) {
     room.phase = "finished";
     room.question = "Dive complete!";
+    persistMatch(room);
     room.endsAt = null;
     emitRoom(room);
     return;
@@ -345,11 +394,12 @@ function startRound(room) {
   clearTimeout(room.timer);
   room.timer = setTimeout(() => finishRound(room), room.roundDurationSeconds * 1000);
 }
+io.use(async(socket,next)=>{try{await dbReady;const t=socket.handshake.auth?.token;if(t&&pool){const r=await pool.query("SELECT id,username FROM krill_users WHERE id=(SELECT user_id FROM krill_sessions WHERE token_hash=$1 AND expires_at>NOW())",[tokenHash(t)]);if(r.rowCount){socket.userId=String(r.rows[0].id);socket.username=r.rows[0].username;}}next();}catch(e){next(e);}});
 io.on("connection", socket => {
   socket.on("room:create", ({ name } = {}, cb = () => {}) => {
-    const playerName = clean(name, 18) || "Player";
+    const playerName = socket.username || clean(name, 18) || "Player";
     const roomCode = code();
-    const player = { id: socket.id, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
+    const player = { id: socket.id, userId: socket.userId || null, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
     const room = {
       code: roomCode, hostId: socket.id, players: [player], phase: "lobby",
       roundIndex: -1, question: "", endsAt: null,
@@ -408,6 +458,7 @@ io.on("connection", socket => {
     if (room.hostId !== socket.id) return cb?.({ ok: false, error: "Only the host can start." });
     if (room.phase !== "lobby" || (!room.solo && room.players.length < 2)) return cb?.({ ok: false, error: "You need at least 2 players in the lobby." });
     room.roundIndex = -1;
+    room.statsSaved = false;
     room.questionDeck = shuffle([...QUESTIONS]).slice(0, room.totalRounds);
     room.players.forEach(p => { p.score = 0; p.history = []; });
     startRound(room);
