@@ -243,7 +243,7 @@ html[data-theme] :is(.panel,.admin-panel,.admin-card,.player,.score-row,.shop-it
 @media(prefers-reduced-motion:reduce){.rarity-overlay,.rarity-overlay .reveal-content,.rarity-overlay .reveal-content>*{animation:none!important}}
  
 /* Into the Abyss */
-.shell{max-width:1120px}.hero{position:relative;padding:38px 12px 30px;isolation:isolate}.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse,var(--cyan)18,transparent 65%);opacity:.18}.hero h1{font-size:clamp(48px,9vw,92px)}.hero .sub{max-width:560px;margin:auto;line-height:1.6}.home-grid .panel{transition:transform .25s,border-color .25s}.home-grid .panel:hover{transform:translateY(-4px);border-color:var(--cyan)}
+.shell{max-width:1120px}.hero{position:relative;padding:38px 12px 30px;isolation:isolate}.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse,var(--cyan),transparent 65%);opacity:.18}.hero h1{font-size:clamp(48px,9vw,92px)}.hero .sub{max-width:560px;margin:auto;line-height:1.6}.home-grid .panel{transition:transform .25s,border-color .25s}.home-grid .panel:hover{transform:translateY(-4px);border-color:var(--cyan)}
 .dive-banner{max-width:760px;margin:16px auto;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.dive-banner h2{margin:4px 0}.dive-banner p{margin:0}.dive-banner .btn{flex-shrink:0}
 #gamePanel{position:relative;overflow:hidden;padding:clamp(18px,4vw,36px)}.dive-progress{height:5px;border-radius:8px;background:var(--line);overflow:hidden;margin:14px 0}.dive-progress i{display:block;height:100%;background:var(--cyan);transition:width .3s}.round-modifier{font:700 12px 'DM Mono',monospace;letter-spacing:.08em;color:var(--gold);padding:12px;border:1px solid var(--line);border-radius:12px;margin:12px 0}.live-crew{display:flex;gap:8px;overflow-x:auto;padding:8px 0 16px}.crew-chip{min-width:110px;flex:1;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;font-size:12px}.crew-chip strong{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis}.crew-chip.locked{border-color:var(--cyan)}.crew-chip small{color:var(--muted)}.match-podium{margin:16px 0}.match-podium .score-row:first-child{border-color:var(--gold)}.question{min-height:2em}.season-label{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:8px 14px;color:var(--cyan);font:12px 'DM Mono',monospace;margin-bottom:12px}
 @media(max-width:650px){.hero{padding:20px 0}.hero h1{font-size:clamp(40px,12vw,64px)}.dive-banner .btn{width:100%}.crew-chip{min-width:105px}}
@@ -446,8 +446,8 @@ function render(state){
  $("settingsPanel").classList.toggle("hidden",state.phase!=="lobby");
  $("timeSetting").value=String(state.roundDurationSeconds||45);
  $("roundSetting").value=String(state.totalRounds||5);
- $("timeSetting").disabled=!isHost;
- $("roundSetting").disabled=!isHost;
+ $("timeSetting").disabled=!isHost||state.daily;
+ $("roundSetting").disabled=!isHost||state.daily;
  $("settingsHint").textContent=isHost?"Choose the match settings before starting.":"Only the host can change match settings.";
  $("startBtn").textContent=(!state.solo && state.players.length<2)?"Waiting for 2 players…":(isHost?(state.solo?"Start practice →":"Start game →"):"Waiting for host…");
  $("hostHint").textContent=isHost?"You are the host. Start when everyone has joined.":"The host will start the game when everyone is ready.";
@@ -484,6 +484,7 @@ function render(state){
    const me=state.players.find(p=>p.id===myId)||state.players[0]; const history=me.history||[];
    $("roundScores").innerHTML=`<div class="history-summary"><span>YOUR FINAL SCORE</span><strong>${me.score} pts</strong></div><h3>Question-by-question results</h3><div class="match-history">${history.map((item,i)=>`<div class="history-card"><div><div class="q">${i+1}. ${escapeHtml(item.question)}</div><div class="a">Your answer: ${escapeHtml(item.answer)}</div><div class="rarity-line"><span class="rarity-badge rarity-${String(item.rarity).toLowerCase()}">${escapeHtml(item.rarity)}</span></div></div><div class="history-points">+${item.points} pts</div></div>`).join("")}</div>`;
    $("roundScores").insertAdjacentHTML("afterbegin",`<div class="match-podium"><h3>Final standings</h3>${[...state.players].sort((a,b)=>b.score-a.score).map((p,i)=>`<div class="score-row"><span>${i===0?"🏆":i+1+". "} ${escapeHtml(p.name)}</span><strong>${p.score} pts</strong></div>`).join("")}</div>`);
+   if(authToken)refreshAccount();
    if(state.daily){try{const key="krillionDailyBest:"+new Date().toISOString().slice(0,10);localStorage.setItem(key,String(Math.max(me.score,Number(localStorage.getItem(key)||0))));}catch(e){}}
    $("nextBtn").classList.add("hidden");
   }
