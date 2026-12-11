@@ -52,6 +52,64 @@ app.post("/api/cosmetics/buy",accountAuth,async(req,res)=>{const item=cosmetics.
 app.post("/api/cosmetics/equip",accountAuth,async(req,res)=>{const item=cosmetics.find(c=>c.id===req.body.itemId);if(!item||!req.user.owned_cosmetics.includes(item.id))return res.status(400).json({error:"You do not own that cosmetic."});const col=item.type==="skin"?"equipped_skin":item.type==="effect"?"equipped_effect":"equipped_accessory";await pool.query("UPDATE krill_users SET "+col+"=$1 WHERE id=$2",[item.value,req.user.id]);const u=await pool.query("SELECT * FROM krill_users WHERE id=$1",[req.user.id]);res.json({ok:true,user:safeUser(u.rows[0])});});
 
 
+function adminAuth(req,res,next){
+ accountAuth(req,res,()=>{
+  const owner=String(process.env.ADMIN_USERNAME||"").trim().toLowerCase();
+  if(!owner)return res.status(503).json({error:"Admin access is not configured. Set ADMIN_USERNAME in the service environment."});
+  if(req.user.username_key!==owner)return res.status(403).json({error:"Admin access only."});
+  next();
+ });
+}
+app.get("/api/admin/me",adminAuth,(_req,res)=>res.json({ok:true,isAdmin:true}));
+app.get("/api/admin/users",adminAuth,async(_req,res)=>{
+ const r=await pool.query("SELECT id,username,coins,wins,games,owned_cosmetics FROM krill_users ORDER BY username_key LIMIT 250");
+ res.json({users:r.rows.map(u=>({id:String(u.id),username:u.username,coins:u.coins,wins:u.wins,games:u.games,ownedCosmetics:u.owned_cosmetics}))});
+});
+app.post("/api/admin/coins",adminAuth,async(req,res)=>{
+ const username=String(req.body.username||"").trim().toLowerCase(),amount=Number(req.body.amount),mode=req.body.mode;
+ if(!username||!Number.isInteger(amount)||amount<1||amount>100000||!["add","remove"].includes(mode))return res.status(400).json({error:"Choose a player and a whole coin amount from 1 to 100,000."});
+ const delta=mode==="add"?amount:-amount;
+ const r=await pool.query("UPDATE krill_users SET coins=GREATEST(0,coins+$1) WHERE username_key=$2 RETURNING username,coins",[delta,username]);
+ if(!r.rowCount)return res.status(404).json({error:"Player account not found."});
+ res.json({ok:true,player:r.rows[0]});
+});
+app.post("/api/admin/cosmetic",adminAuth,async(req,res)=>{
+ const username=String(req.body.username||"").trim().toLowerCase(),item=cosmetics.find(c=>c.id===req.body.itemId),mode=req.body.mode;
+ if(!username||!item||!["grant","remove"].includes(mode))return res.status(400).json({error:"Choose a player, cosmetic and action."});
+ const r=await pool.query("SELECT id,owned_cosmetics,equipped_skin,equipped_effect,equipped_accessory FROM krill_users WHERE username_key=$1",[username]);
+ if(!r.rowCount)return res.status(404).json({error:"Player account not found."});
+ const u=r.rows[0],owned=new Set(u.owned_cosmetics||[]);
+ if(mode==="grant")owned.add(item.id);else owned.delete(item.id);
+ const clearSkin=mode==="remove"&&item.type==="skin"&&u.equipped_skin===item.value;
+ const clearEffect=mode==="remove"&&item.type==="effect"&&u.equipped_effect===item.value;
+ const clearAccessory=mode==="remove"&&item.type==="accessory"&&u.equipped_accessory===item.value;
+ await pool.query("UPDATE krill_users SET owned_cosmetics=$1::jsonb,equipped_skin=CASE WHEN $2 THEN 'default' ELSE equipped_skin END,equipped_effect=CASE WHEN $3 THEN 'none' ELSE equipped_effect END,equipped_accessory=CASE WHEN $4 THEN 'none' ELSE equipped_accessory END WHERE id=$5",[JSON.stringify([...owned]),clearSkin,clearEffect,clearAccessory,u.id]);
+ res.json({ok:true,username,cosmetic:item.name,mode});
+});
+app.post("/api/admin/rarity",adminAuth,async(req,res)=>{
+ const username=String(req.body.username||"").trim().toLowerCase(),rarity=String(req.body.rarity||"");
+ const valid=["Common","Uncommon","Rare","Epic","Legendary","Mythic","Eternal","Divine"];
+ if(!username||!valid.includes(rarity))return res.status(400).json({error:"Choose a player and a valid rarity."});
+ if(username===req.user.username_key)return res.status(400).json({error:"Rarity triggers are for opponents, not your own account."});
+ const target=await pool.query("SELECT id,username FROM krill_users WHERE username_key=$1",[username]);
+ if(!target.rowCount)return res.status(404).json({error:"Player account not found."});
+ const sockets=[...io.sockets.sockets.values()].filter(sock=>sock.userId===String(target.rows[0].id));
+ if(!sockets.length)return res.status(409).json({error:"That player must be online to receive the reveal."});
+ sockets.forEach(sock=>sock.emit("admin:rarity",{rarity,answer:"A surprise from the Admin!",points:0,adminTriggered:true}));
+ res.json({ok:true,username:target.rows[0].username,sentTo:sockets.length});
+});
+app.post("/api/admin/motivation",adminAuth,async(req,res)=>{
+ const username=String(req.body.username||"").trim().toLowerCase(),message=String(req.body.message||"").trim().slice(0,180);
+ if(!username||!message)return res.status(400).json({error:"Choose a player and enter a message (up to 180 characters)."});
+ if(username===req.user.username_key)return res.status(400).json({error:"Motivation messages can only be sent to an opponent."});
+ const target=await pool.query("SELECT id,username FROM krill_users WHERE username_key=$1",[username]);
+ if(!target.rowCount)return res.status(404).json({error:"Player account not found."});
+ const sockets=[...io.sockets.sockets.values()].filter(sock=>sock.userId===String(target.rows[0].id));
+ if(!sockets.length)return res.status(409).json({error:"That player must be online to receive Krill Buddy's message."});
+ sockets.forEach(sock=>sock.emit("admin:motivation",{message,from:"Krill Buddy"}));
+ res.json({ok:true,username:target.rows[0].username,sentTo:sockets.length});
+});
+
 const MAX_PLAYERS = 8;
 const DEFAULT_ROUNDS = 5;
 const DEFAULT_ROUND_SECONDS = 45;
@@ -414,7 +472,7 @@ io.on("connection", socket => {
 
 
   socket.on("solo:create", ({ name, totalRounds, roundDurationSeconds } = {}, cb = () => {}) => {
-    const playerName = clean(name, 18) || "Player";
+    const playerName = socket.username || clean(name, 18) || "Player";
     const rounds = Math.max(1, Math.min(50, Number(totalRounds) || DEFAULT_ROUNDS));
     const seconds = Math.max(15, Math.min(180, Number(roundDurationSeconds) || DEFAULT_ROUND_SECONDS));
     const roomCode = code();
