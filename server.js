@@ -418,7 +418,7 @@ io.on("connection", socket => {
     const rounds = Math.max(1, Math.min(50, Number(totalRounds) || DEFAULT_ROUNDS));
     const seconds = Math.max(15, Math.min(180, Number(roundDurationSeconds) || DEFAULT_ROUND_SECONDS));
     const roomCode = code();
-    const player = { id: socket.id, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
+    const player = { id: socket.id, userId: socket.userId || null, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
     const room = { code: roomCode, hostId: socket.id, players: [player], phase: "lobby", roundIndex: -1, question: "", endsAt: null,
       totalRounds: rounds, roundDurationSeconds: seconds, questionDeck: shuffle([...QUESTIONS]).slice(0, rounds), timer: null, solo: true };
     rooms.set(roomCode, room); socket.join(roomCode);
@@ -434,7 +434,7 @@ io.on("connection", socket => {
     if (room.players.some(p => p.name.toLocaleLowerCase() === playerName.toLocaleLowerCase())) {
       return cb({ ok: false, error: "That username is already taken in this room. Choose another." });
     }
-    const player = { id: socket.id, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
+    const player = { id: socket.id, userId: socket.userId || null, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
     room.players.push(player);
     socket.join(roomCode);
     cb({ ok: true, code: roomCode, state: publicRoom(room) });
