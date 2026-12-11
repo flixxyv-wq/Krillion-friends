@@ -19,20 +19,7 @@ const DEFAULT_ROUNDS = 5;
 const DEFAULT_ROUND_SECONDS = 45;
 const MIN_ROUNDS = 1, MAX_ROUNDS = 50;
 const MIN_ROUND_SECONDS = 15, MAX_ROUND_SECONDS = 180;
-const QUESTION_TOPICS = ["ocean animals","land animals","birds","insects","reptiles","amphibians","mythical creatures","dog breeds","cat breeds","sea creatures","European countries","Asian countries","African countries","capital cities","islands","mountain ranges","rivers","famous landmarks","ancient civilisations","world festivals","fruits","vegetables","desserts","breakfast foods","street foods","pasta dishes","pizza toppings","sandwich fillings","spices","soft drinks","musical instruments","music genres","dance styles","board games","card games","video game genres","outdoor hobbies","indoor hobbies","collectables","superheroes","villains","fantasy characters","detective characters","animated characters","film genres","film settings","book genres","fairy tales","science fiction ideas","jobs","school subjects","sports","Olympic events","team sports","extreme sports","fitness activities","ways to travel","vehicles","things at an airport","kitchen appliances","garden tools","office supplies","school supplies","things in a bathroom","things in a bedroom","things in a garage","things in a toolbox","types of clothing","fashion accessories","weather events","natural disasters","space objects","planets and moons","constellations","scientific discoveries","inventions","renewable energy sources","materials","building styles","things at a beach","things in a forest","things in a desert","things in a museum","things at a fairground","things at a wedding","things at a birthday party","things on a farm","things in a supermarket","things in a library","colours","shapes","textures","smells","sounds","things that float","things that glow","things that melt","things that grow","things people fear","things in a city"];
-const QUESTION_TEMPLATES = ["Name a type of {topic}.","Name something you might associate with {topic}.","Name something you could see in or around {topic}.","Name something people use for {topic}.","Name something famous connected with {topic}.","Name something you might find while exploring {topic}.","Name something that belongs in the world of {topic}.","Name something people often talk about when discussing {topic}.","Name an unusual example of {topic}.","Name something that would make {topic} more interesting."];
-const GENERATED_QUESTIONS = QUESTION_TOPICS.flatMap(topic => QUESTION_TEMPLATES.map(template => template.replaceAll("{topic}", topic)));
-const ORIGINAL_QUESTIONS = [
-  "Name an animal that lives in the ocean.", "Name a country in Europe.", "Name a fruit.",
-  "Name something you might find in a haunted house.", "Name a famous fictional character.",
-  "Name an instrument.", "Name something that flies.", "Name a city outside the United Kingdom.",
-  "Name a food you can eat with your hands.", "Name something found in space.",
-  "Name a mythical creature.", "Name a sport.", "Name something you might collect.",
-  "Name a type of weather.", "Name an object you might find in a kitchen.",
-  "Name a movie genre.", "Name a bird.", "Name something that is usually cold.",
-  "Name a job.", "Name something you might see at the beach."
-];
-const QUESTIONS = [...ORIGINAL_QUESTIONS, ...GENERATED_QUESTIONS];
+const QUESTIONS = ["Name an animal that lives in the deep ocean.","Name a bird that cannot fly.","Name a mammal that lays eggs.","Name an animal known for changing colour.","Name a creature with more than four legs.","Name a dangerous animal found in Australia.","Name an animal that hibernates.","Name a nocturnal animal.","Name an animal with a shell.","Name a sea creature that is not a fish.","Name a country that borders Germany.","Name a country made up of many islands.","Name a capital city in South America.","Name a country whose flag has a star.","Name a country with a coastline on the Mediterranean Sea.","Name a famous mountain outside Europe.","Name a river in Africa.","Name an island in the Pacific Ocean.","Name an ancient civilisation.","Name a world-famous natural landmark.","Name a fruit with a stone in the middle.","Name a vegetable that grows underground.","Name a dessert made with pastry.","Name a food traditionally eaten at breakfast in Japan.","Name a dish that contains rice.","Name a type of pasta.","Name a cheese made outside the United Kingdom.","Name a spice used in curry.","Name a food commonly eaten at a festival.","Name a drink that is usually served hot.","Name a musical instrument with strings.","Name a brass instrument.","Name a music genre that began in the twentieth century.","Name a famous composer.","Name a dance style with origins in Latin America.","Name a board game that uses dice.","Name a card game played with a standard deck.","Name a sport played with a racket.","Name an Olympic sport that uses water.","Name a sport where competitors race vehicles.","Name a video game character with a distinctive hat.","Name a fictional detective.","Name a superhero whose identity is secret.","Name a villain from a fantasy story.","Name a fictional school.","Name a mythical creature associated with fire.","Name a character from a classic fairy tale.","Name a science-fiction film set in space.","Name a book series aimed at young adults.","Name an animated film released before 2000.","Name a job that involves working outdoors.","Name a job that uses a microscope.","Name a school subject that involves numbers.","Name a scientific discovery that changed medicine.","Name an invention used in almost every home.","Name a renewable energy source.","Name a planet with rings.","Name a moon in our solar system.","Name a constellation visible from the Northern Hemisphere.","Name an object used to explore space.","Name a vehicle designed for travelling on snow.","Name a type of aircraft other than an aeroplane.","Name something checked at airport security.","Name a tool used by a carpenter.","Name an appliance used to keep food cold.","Name something found in a mechanic's toolbox.","Name an item used for camping.","Name a material used to build bridges.","Name a type of architecture found in ancient Rome.","Name an object used to measure temperature.","Name a weather event involving ice.","Name a natural disaster caused by movement of tectonic plates.","Name something you might see during a thunderstorm.","Name a type of cloud.","Name an animal or plant adapted to desert life.","Name a tree that loses its leaves in autumn.","Name a flower that attracts pollinators.","Name something that glows naturally.","Name a material that floats on water.","Name something that melts at room temperature.","Name an item displayed in an art museum.","Name something you might find in a lighthouse.","Name something sold at a traditional market.","Name an object used in a wedding ceremony.","Name something you might pack for a long train journey.","Name an item commonly found in a library.","Name something used to make a film.","Name an instrument used by an astronomer.","Name a famous historical ship.","Name a structure built for defence.","Name a language that uses a non-Latin writing system.","Name a famous explorer.","Name a historical figure known for scientific work.","Name a festival celebrated with lanterns.","Name a traditional Japanese garment.","Name a currency used in Africa.","Name a famous work of art.","Name a landmark in London.","Name a famous bridge outside the United Kingdom.","Name a UNESCO World Heritage Site.","Name a dog breed originally used for herding.","Name a cat breed with long fur.","Name a reptile that lives in water.","Name an insect that helps pollinate flowers.","Name an amphibian with bright colours.","Name a shark species other than the great white shark.","Name a whale species.","Name a bird of prey.","Name an animal that lives in the Arctic.","Name an animal that builds a dam.","Name a kitchen utensil used for baking.","Name something used to repair a bicycle.","Name an item worn for protection in sport.","Name a piece of equipment used by firefighters.","Name something you would take on a hiking trail.","Name an object found in a theatre backstage.","Name a type of boat used for fishing.","Name something used to navigate without a phone.","Name a machine used on a farm.","Name a tool used in a science laboratory."];
 
 const rooms = new Map();
 function shuffle(items) { for (let i=items.length-1;i>0;i--) { const j=crypto.randomInt(i+1); [items[i],items[j]]=[items[j],items[i]]; } return items; }
@@ -54,7 +41,8 @@ function publicRoom(room) {
     players: room.players.map(p => ({
       id: p.id, name: p.name, score: p.score,
       submitted: !!p.answer, answer: room.phase === "results" ? p.answer : undefined,
-      roundPoints: room.phase === "results" ? (p.roundPoints || 0) : undefined
+      roundPoints: room.phase === "results" ? (p.roundPoints || 0) : undefined,
+      rarity: room.phase === "results" ? (p.rarity || "Common") : undefined
     }))
   };
 }
@@ -82,24 +70,37 @@ const COMMON_ANSWERS = {
   18: ["teacher","doctor","nurse","police officer","chef","builder","firefighter"],
   19: ["sand","sea","shell","crab","seagull","fish","suncream","towel"]
 };
-function answerRarity(questionIndex, answer) {
+const RARITY_TIERS = [
+  { name: "Common", points: 10, className: "common" },
+  { name: "Uncommon", points: 20, className: "uncommon" },
+  { name: "Rare", points: 35, className: "rare" },
+  { name: "Epic", points: 50, className: "epic" },
+  { name: "Legendary", points: 75, className: "legendary" },
+  { name: "Mythic", points: 100, className: "mythic" },
+  { name: "Eternal", points: 130, className: "eternal" },
+  { name: "Divine", points: 160, className: "divine" }
+];
+function scoreAnswer(answer, players) {
   const key = norm(answer);
-  if (!key) return 0;
-  const common = COMMON_ANSWERS[questionIndex] || [];
-  if (common.includes(key)) return 18;
-  // Longer, specific answers tend to be less frequently submitted. This is a
-  // fallback estimate until a larger shared answer-frequency dataset is connected.
+  if (!key) return { ...RARITY_TIERS[0], points: 0 };
+  const others = players.filter(p => p.answer && norm(p.answer) === key).length;
   const words = key.split(" ").filter(Boolean);
-  const specificity = Math.min(22, Math.max(0, (words.length - 1) * 8) + Math.max(0, key.length - 10));
-  return Math.min(95, 62 + specificity);
+  let specificity = Math.max(0, words.length - 1);
+  if (key.length >= 9) specificity++;
+  if (key.length >= 15) specificity++;
+  if (key.length >= 23) specificity++;
+  specificity += others === 0 ? 1 : -2;
+  const index = Math.max(0, Math.min(RARITY_TIERS.length - 1, specificity));
+  return { ...RARITY_TIERS[index] };
 }
 function finishRound(room) {
   if (!room || room.phase !== "playing") return;
+  clearTimeout(room.timer);
   room.phase = "results";
   for (const p of room.players) {
-    p.roundPoints = p.answer ? answerRarity((room.questionOffset + room.roundIndex) % QUESTIONS.length, p.answer) : 0;
-    room.players.filter(other => other.id !== p.id && norm(other.answer) === norm(p.answer) && p.answer)
-      .forEach(() => { p.roundPoints = Math.max(5, p.roundPoints - 10); });
+    const rarity = scoreAnswer(p.answer, room.players);
+    p.rarity = rarity.name;
+    p.roundPoints = rarity.points;
     p.score += p.roundPoints;
   }
   emitRoom(room);
