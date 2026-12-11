@@ -138,6 +138,25 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;ba
 @media(max-width:650px){.admin-grid{grid-template-columns:1fr}}
 
 .admin-message-pop .mascot-bubble{animation:adminBubblePop .55s cubic-bezier(.2,.9,.2,1)}@keyframes adminBubblePop{0%{transform:scale(.75) rotate(-3deg);opacity:.3}65%{transform:scale(1.08) rotate(2deg)}100%{transform:scale(1);opacity:1}}
+
+/* Cinematic rarity reveal: suspense hold, then a tier-coloured impact. */
+.rarity-overlay.is-suspense .reveal-content{animation:suspenseFloat 1.15s ease-in-out infinite alternate;box-shadow:0 0 24px var(--reveal-glow),inset 0 0 35px #ffffff08}
+.rarity-overlay.is-suspense .reveal-content>*:not(.eyebrow){opacity:0;visibility:hidden}
+.rarity-overlay.is-suspense .reveal-content .eyebrow{font-size:clamp(13px,3vw,17px);letter-spacing:.28em;animation:suspenseText .8s ease-in-out infinite alternate}
+.rarity-overlay.is-suspense .reveal-backdrop{opacity:.7;animation:suspensePulse .7s ease-in-out infinite alternate}
+.rarity-overlay.is-impact:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at center,var(--reveal-color) 0,transparent 58%);animation:impactFlash .75s ease-out both}
+.rarity-overlay.is-impact .reveal-icon{animation:iconBurst .8s cubic-bezier(.12,.9,.2,1) both,iconOrbit 2.5s 1s ease-in-out infinite}
+.rarity-overlay.is-impact .reveal-name{animation:dramaticName .8s .12s cubic-bezier(.12,.9,.2,1) both}
+.rarity-overlay.is-impact .reveal-answer{animation:revealEntrance .55s .42s both}
+.rarity-overlay.is-impact .reveal-points{animation:pointsImpact .8s .62s cubic-bezier(.12,.9,.2,1) both}
+.rarity-overlay.is-impact #revealClose{animation:revealEntrance .45s .9s both}
+@keyframes suspenseFloat{from{transform:scale(.97) translateY(2px)}to{transform:scale(1.015) translateY(-3px)}}
+@keyframes suspenseText{from{opacity:.45;text-shadow:0 0 5px var(--reveal-color)}to{opacity:1;text-shadow:0 0 22px var(--reveal-color)}}
+@keyframes suspensePulse{from{transform:scale(.92);opacity:.3}to{transform:scale(1.12);opacity:.85}}
+@keyframes impactFlash{0%{opacity:0}18%{opacity:.8}100%{opacity:0}}
+@keyframes dramaticName{0%{opacity:0;transform:scale(.45);filter:blur(14px);letter-spacing:.35em}65%{opacity:1;transform:scale(1.12);filter:blur(0)}100%{transform:scale(1);letter-spacing:.06em}}
+@keyframes pointsImpact{0%{opacity:0;transform:translateY(18px) scale(.55)}65%{opacity:1;transform:translateY(-4px) scale(1.22);text-shadow:0 0 28px var(--reveal-color)}100%{transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.rarity-overlay.is-suspense .reveal-content,.rarity-overlay.is-suspense .reveal-backdrop,.rarity-overlay.is-impact:after{animation:none!important}}
 </style>
 </head>
 <body>
@@ -210,7 +229,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;ba
  <button id="leaveBtn" class="btn secondary" style="margin-top:14px">Leave room</button>
 </section>
 <div id="winCelebration" class="win-celebration hidden"><div class="win-confetti" id="winConfetti"></div><div class="win-card"><div class="win-trophy">🏆</div><div class="eyebrow">VICTORY DIVE</div><div class="win-title">YOU WON!</div><p>You out-dived the crew. Your legend grows.</p><div class="win-coins">+100 KRILL COINS</div><button id="winClose" class="btn primary">Claim your victory →</button></div></div>
-<div id="rarityOverlay" class="rarity-overlay hidden" role="dialog" aria-modal="true"><div class="reveal-backdrop"></div><div class="reveal-particles" id="revealParticles"></div><div class="reveal-content"><div class="eyebrow">YOUR ANSWER HAS BEEN SCORED</div><div id="revealIcon" class="reveal-icon">✦</div><div id="revealName" class="reveal-name">COMMON</div><div id="revealAnswer" class="reveal-answer"></div><div id="revealPoints" class="reveal-points">+10 POINTS</div><button id="revealClose" class="btn primary">Continue →</button></div></div>
+<div id="rarityOverlay" class="rarity-overlay hidden" role="dialog" aria-modal="true"><div class="reveal-backdrop"></div><div class="reveal-particles" id="revealParticles"></div><div class="reveal-content"><div class="eyebrow" id="revealEyebrow">KRILL BUDDY IS REVEALING...</div><div id="revealIcon" class="reveal-icon">✦</div><div id="revealName" class="reveal-name">COMMON</div><div id="revealAnswer" class="reveal-answer"></div><div id="revealPoints" class="reveal-points">+10 POINTS</div><button id="revealClose" class="btn primary">Continue →</button></div></div>
 <div class="footer">KRILLION FRIENDS EDITION · MADE FOR YOUR CREW</div>
 </div>
 <script src="/socket.io/socket.io.js"></script>
@@ -375,13 +394,20 @@ function showRarityReveal(player, round){
  const tier=String(player.rarity||"Common").toLowerCase();
  const styles={common:["#c4d0d5","#8b9aa3","✦",8],uncommon:["#71dc9b","#31c878","✧",14],rare:["#69c9ff","#299dff","✦",22],epic:["#c18aff","#974bff","✧",32],legendary:["#ffd36c","#ffb52b","★",46],mythic:["#ff83bd","#974bff","✹",62],eternal:["#72f0e4","#2be4d0","❖",82],divine:["#fff0a1","#a77cff","✺",110]};
  const [color,glow,icon,count]=styles[tier]||styles.common;
- const overlay=$("rarityOverlay"); overlay.className="rarity-overlay tier-"+tier;
+ const overlay=$("rarityOverlay");
+ clearTimeout(overlay._revealTimer);
+ overlay.className="rarity-overlay tier-"+tier+" is-suspense";
  overlay.style.setProperty("--reveal-color",color);overlay.style.setProperty("--reveal-glow",glow);
+ $("revealEyebrow").textContent="KRILL BUDDY IS REVEALING...";
  $("revealIcon").textContent=icon;$("revealName").textContent=player.rarity||"Common";
  $("revealAnswer").textContent=player.answer||"No answer";$("revealPoints").textContent="+"+(player.roundPoints||0)+" POINTS";
  const particles=$("revealParticles");particles.innerHTML="";
- for(let i=0;i<count;i++){const p=document.createElement("i");p.className="particle";p.style.setProperty("--x",Math.random()*100+"%");p.style.setProperty("--y",Math.random()*100+"%");p.style.setProperty("--size",(3+Math.random()*6)+"px");p.style.setProperty("--dx",(Math.random()*260-130)+"px");p.style.setProperty("--dy",(Math.random()*300-150)+"px");p.style.setProperty("--duration",(1+Math.random()*1.5)+"s");p.style.setProperty("--delay",Math.random()*.5+"s");particles.appendChild(p);}
+ for(let i=0;i<count;i++){const p=document.createElement("i");p.className="particle";p.style.setProperty("--x",Math.random()*100+"%");p.style.setProperty("--y",Math.random()*100+"%");p.style.setProperty("--size",(3+Math.random()*7)+"px");p.style.setProperty("--dx",(Math.random()*440-220)+"px");p.style.setProperty("--dy",(Math.random()*440-220)+"px");p.style.setProperty("--duration",(1.1+Math.random()*1.7)+"s");p.style.setProperty("--delay",Math.random()*.65+"s");particles.appendChild(p);}
  overlay.classList.remove("hidden");
+ overlay._revealTimer=setTimeout(()=>{
+  $("revealEyebrow").textContent="YOUR ANSWER HAS BEEN SCORED";
+  overlay.classList.remove("is-suspense");overlay.classList.add("is-impact");
+ },1900);
 }
 $("revealClose").onclick=()=> $("rarityOverlay").classList.add("hidden");
 
