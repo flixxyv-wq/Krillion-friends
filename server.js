@@ -34,7 +34,7 @@ function code() {
 }
 function publicRoom(room) {
   return {
-    code: room.code, hostId: room.hostId, phase: room.phase,
+    code: room.code, hostId: room.hostId, phase: room.phase, solo: !!room.solo,
     round: room.roundIndex + 1, totalRounds: room.totalRounds,
     roundDurationSeconds: room.roundDurationSeconds,
     question: room.question, endsAt: room.endsAt,
@@ -42,7 +42,8 @@ function publicRoom(room) {
       id: p.id, name: p.name, score: p.score,
       submitted: !!p.answer, answer: room.phase === "results" ? p.answer : undefined,
       roundPoints: room.phase === "results" ? (p.roundPoints || 0) : undefined,
-      rarity: room.phase === "results" ? (p.rarity || "Common") : undefined
+      rarity: room.phase === "results" ? (p.rarity || "Common") : undefined,
+      history: room.phase === "finished" ? (p.history || []) : undefined
     }))
   };
 }
@@ -102,6 +103,8 @@ function finishRound(room) {
     p.rarity = rarity.name;
     p.roundPoints = rarity.points;
     p.score += p.roundPoints;
+    p.history = p.history || [];
+    p.history.push({ question: room.question, answer: p.answer || "No answer", rarity: p.rarity, points: p.roundPoints });
   }
   emitRoom(room);
 }
@@ -126,12 +129,12 @@ io.on("connection", socket => {
   socket.on("room:create", ({ name } = {}, cb = () => {}) => {
     const playerName = clean(name, 18) || "Player";
     const roomCode = code();
-    const player = { id: socket.id, name: playerName, score: 0, answer: "", roundPoints: 0 };
+    const player = { id: socket.id, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
     const room = {
       code: roomCode, hostId: socket.id, players: [player], phase: "lobby",
       roundIndex: -1, question: "", endsAt: null,
       totalRounds: DEFAULT_ROUNDS, roundDurationSeconds: DEFAULT_ROUND_SECONDS,
-      questionDeck: shuffle([...QUESTIONS]).slice(0, DEFAULT_ROUNDS), timer: null
+      questionDeck: shuffle([...QUESTIONS]).slice(0, DEFAULT_ROUNDS), timer: null, solo: false
     };
     rooms.set(roomCode, room);
     socket.join(roomCode);
@@ -139,6 +142,18 @@ io.on("connection", socket => {
     emitRoom(room);
   });
 
+
+  socket.on("solo:create", ({ name, totalRounds, roundDurationSeconds } = {}, cb = () => {}) => {
+    const playerName = clean(name, 18) || "Player";
+    const rounds = Math.max(1, Math.min(50, Number(totalRounds) || DEFAULT_ROUNDS));
+    const seconds = Math.max(15, Math.min(180, Number(roundDurationSeconds) || DEFAULT_ROUND_SECONDS));
+    const roomCode = code();
+    const player = { id: socket.id, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
+    const room = { code: roomCode, hostId: socket.id, players: [player], phase: "lobby", roundIndex: -1, question: "", endsAt: null,
+      totalRounds: rounds, roundDurationSeconds: seconds, questionDeck: shuffle([...QUESTIONS]).slice(0, rounds), timer: null, solo: true };
+    rooms.set(roomCode, room); socket.join(roomCode);
+    cb({ ok: true, code: roomCode, state: publicRoom(room) }); emitRoom(room);
+  });
   socket.on("room:join", ({ code: rawCode, name } = {}, cb = () => {}) => {
     const roomCode = clean(rawCode, 6).toUpperCase();
     const room = rooms.get(roomCode);
@@ -171,10 +186,10 @@ io.on("connection", socket => {
     const room = rooms.get(clean(roomCode, 6).toUpperCase());
     if (!room) return cb?.({ ok: false, error: "Room not found." });
     if (room.hostId !== socket.id) return cb?.({ ok: false, error: "Only the host can start." });
-    if (room.phase !== "lobby" || room.players.length < 2) return cb?.({ ok: false, error: "You need at least 2 players in the lobby." });
+    if (room.phase !== "lobby" || (!room.solo && room.players.length < 2)) return cb?.({ ok: false, error: "You need at least 2 players in the lobby." });
     room.roundIndex = -1;
     room.questionDeck = shuffle([...QUESTIONS]).slice(0, room.totalRounds);
-    room.players.forEach(p => { p.score = 0; });
+    room.players.forEach(p => { p.score = 0; p.history = []; });
     startRound(room);
     cb?.({ ok: true });
   });
@@ -190,7 +205,7 @@ io.on("connection", socket => {
     player.answer = value;
     cb?.({ ok: true });
     emitRoom(room);
-    if (room.players.every(p => p.answer)) finishRound(room);
+    if (room.solo || room.players.every(p => p.answer)) finishRound(room);
   });
 
   socket.on("game:next", ({ code: roomCode } = {}, cb = () => {}) => {
