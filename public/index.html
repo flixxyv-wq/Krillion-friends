@@ -93,6 +93,25 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;ba
 @media(max-width:600px){.mascot-dock{right:10px;bottom:10px;gap:5px}.krill-mascot{width:66px;height:78px}.mascot-bubble{max-width:190px;font-size:12px;padding:10px 12px}.footer{padding-bottom:95px}}
 @media(prefers-reduced-motion:reduce){.krill-mascot,.krill-body,.krill-fin-left,.krill-fin-right,.krill-tail,.krill-eye,.mascot-dock.excited .krill-mascot,.mascot-dock.focus .krill-mascot,.mascot-dock.worried .krill-mascot{animation:none!important}}
 
+/* ACCOUNT + SHOP UI */
+.account-panel{max-width:900px;margin:24px auto 18px;border:1px solid #327286;background:linear-gradient(135deg,#10394beF,#071c2beF);box-shadow:0 20px 60px #0006,0 0 35px #5de1d012}
+.account-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.account-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:16px 0}
+.stat-tile{padding:13px 10px;border:1px solid #286174;border-radius:14px;background:#071c2c;text-align:center}.stat-tile strong{display:block;color:var(--gold);font:800 24px 'DM Mono'}.stat-tile span{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.rarity-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 18px}.rarity-stat{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:10px;background:#061a27;border:1px solid #1d4657;font-size:12px}
+.shop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.shop-item{padding:14px;border-radius:15px;background:linear-gradient(145deg,#0c2b3b,#071b28);border:1px solid #245365;min-width:0}.shop-item .shop-icon{font-size:27px;margin-bottom:7px;filter:drop-shadow(0 0 10px #62e8db55)}.shop-item strong{display:block;font-size:14px}.shop-item p{font-size:12px;min-height:32px;margin:5px 0 10px}.shop-item .btn{width:100%;padding:9px 10px;font-size:12px}
+.account-message{min-height:18px;color:var(--red);font-size:12px;margin-top:8px}.account-tabs{display:flex;gap:8px;margin:14px 0}.account-tabs button{flex:1}.account-section{border-top:1px solid #285366;padding-top:15px;margin-top:14px}
+.rarity-overlay:before{content:"";position:absolute;width:min(90vw,720px);aspect-ratio:1;border-radius:50%;background:conic-gradient(from 0deg,transparent,var(--reveal-color),transparent 22%,var(--reveal-glow),transparent 48%,var(--reveal-color),transparent 70%);filter:blur(22px);opacity:.35;animation:revealSpin 5s linear infinite}
+@keyframes revealSpin{to{transform:rotate(360deg)}}.reveal-content:after{content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 25%,#ffffff28 48%,transparent 68%);transform:translateX(-120%);animation:revealShine 1.5s .5s ease-out both}
+@keyframes revealShine{to{transform:translateX(120%)}}.rarity-overlay.tier-legendary .reveal-icon,.rarity-overlay.tier-mythic .reveal-icon,.rarity-overlay.tier-eternal .reveal-icon,.rarity-overlay.tier-divine .reveal-icon{animation:iconBurst .9s .15s both,iconOrbit 2.5s 1s ease-in-out infinite}
+@keyframes iconOrbit{50%{transform:translateY(-8px) rotate(8deg) scale(1.08)}}
+#mascotDock.skin-hue-20 .krill-mascot{filter:hue-rotate(20deg) drop-shadow(0 8px 18px #0008)}#mascotDock.skin-hue-250 .krill-mascot{filter:hue-rotate(250deg) drop-shadow(0 8px 18px #0008)}#mascotDock.skin-hue-gold .krill-mascot{filter:hue-rotate(315deg) saturate(1.6) drop-shadow(0 0 12px #ffdb73)}#mascotDock.skin-hue-ice .krill-mascot{filter:hue-rotate(165deg) saturate(.8) drop-shadow(0 0 12px #8beaff)}
+#mascotDock.effect-aura .krill-mascot{filter:drop-shadow(0 0 14px #72f0e4)}#mascotDock.effect-flare .krill-mascot{filter:drop-shadow(0 0 18px #ffd36c) drop-shadow(0 0 28px #c18aff)}#mascotDock.effect-prism .krill-mascot{animation:mascotFloat 2s ease-in-out infinite,prismHue 4s linear infinite}
+@keyframes prismHue{to{filter:hue-rotate(360deg) drop-shadow(0 0 18px #72f0e4)}}
+#mascotDock[data-accessory="crown"]:after{content:"👑";position:absolute;right:39px;top:-11px;font-size:25px;filter:drop-shadow(0 0 8px #ffd36c);animation:accessoryBob 2s ease-in-out infinite}#mascotDock[data-accessory="halo"]:after{content:"😇";position:absolute;right:37px;top:-14px;font-size:23px;filter:drop-shadow(0 0 9px #fff0a1);animation:accessoryBob 2s ease-in-out infinite}
+@keyframes accessoryBob{50%{transform:translateY(-5px) rotate(8deg)}}
+@media(max-width:650px){.account-stats{grid-template-columns:repeat(2,1fr)}.rarity-stats{grid-template-columns:repeat(2,1fr)}.shop-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:390px){.shop-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.rarity-overlay:before,.reveal-content:after,.rarity-overlay .reveal-icon,#mascotDock:after{animation:none!important}}
 </style>
 </head>
 <body>
@@ -125,6 +144,15 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;ba
 </div>
 <section id="home">
  <div class="hero"><div class="eyebrow">THE DEEPER YOU DIVE, THE RARER THE FIND</div><h1>Find the <span>rare</span> one.</h1><div class="sub">A word-hunting showdown for you and your friends.</div></div>
+ <div class="panel account-panel" id="accountPanel">
+ <div class="account-top"><div><div class="eyebrow">YOUR KRILLION ID</div><h2 id="accountHeading">Create your player account</h2><p id="accountIntro">Save your wins, collect rarities and customise Krill Buddy.</p></div><span class="tag" id="accountCoins">GUEST MODE</span></div>
+ <div id="accountGuest"><div class="account-tabs"><button class="btn primary" id="registerTab">Create account</button><button class="btn secondary" id="loginTab">Log in</button></div>
+ <div class="settings-grid"><label class="setting-label">Username<input id="accountUsername" class="field" maxlength="18" autocomplete="username" placeholder="3–18 characters"></label><label class="setting-label">Password<input id="accountPassword" class="field" type="password" autocomplete="current-password" placeholder="At least 8 characters"></label></div>
+ <button id="accountSubmit" class="btn primary wide">Create account</button><div class="account-message" id="accountMessage"></div><div class="hint">Your stats and cosmetics are saved to your account. Use the same login on any device.</div></div>
+ <div id="accountProfile" class="hidden"><div class="account-stats"><div class="stat-tile"><strong id="statWins">0</strong><span>WINS</span></div><div class="stat-tile"><strong id="statGames">0</strong><span>GAMES</span></div><div class="stat-tile"><strong id="statCoins">0</strong><span>COINS</span></div><div class="stat-tile"><strong id="statRarities">0</strong><span>RARITIES FOUND</span></div></div>
+ <h3>Rarity collection</h3><div class="rarity-stats" id="rarityStats"></div>
+ <div class="account-section"><div class="account-top"><div><h3 style="margin:0">Krill Buddy's look</h3><p style="margin:4px 0 0">Equip cosmetics you've unlocked.</p></div><button class="btn secondary" id="logoutBtn">Log out</button></div><div class="hint" id="equippedSummary"></div></div>
+ <div class="account-section"><div class="account-top"><div><h3 style="margin:0">Cosmetic shop</h3><p style="margin:4px 0 0">Win a match to earn 100 coins.</p></div><span class="tag" id="shopBalance">0 COINS</span></div><div class="shop-grid" id="shopGrid"></div><div class="account-message" id="shopMessage"></div></div></div></div>
  <div class="home-grid">
   <div class="panel"><h2>Create a room</h2><p>Start a private lobby and invite up to 7 friends.</p><input id="hostName" class="field" maxlength="18" placeholder="Choose your username" autocomplete="nickname"><button id="createBtn" class="btn primary wide">Create private room ↗</button></div>
   <div class="panel"><h2>Join your friends</h2><p>Enter the six-character room code shared by the host.</p><input id="joinName" class="field" maxlength="18" placeholder="Choose your username" autocomplete="nickname"><input id="joinCode" class="field" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase;font-family:'DM Mono';letter-spacing:.15em"><button id="joinBtn" class="btn secondary wide">Join room →</button></div>
@@ -147,7 +175,9 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;ba
 </div>
 <script src="/socket.io/socket.io.js"></script>
 <script>
-const socket = io();
+let authToken=localStorage.getItem("krillionToken")||"";
+const socket = io({auth:{token:authToken}});
+let accountUser=null, cosmeticCatalog=[];
 const $ = id => document.getElementById(id);
 const savedUsername = localStorage.getItem("krillionUsername") || "";
 $("hostName").value = savedUsername;
@@ -175,6 +205,28 @@ function setMascotMood(mood,message){
  else if(mood==="playing")dock.classList.add("focus");
  else if(mood==="waiting")dock.classList.add("worried");
 }
+
+
+let accountMode="register";
+function accountHeaders(){return authToken?{Authorization:"Bearer "+authToken,"Content-Type":"application/json"}:{"Content-Type":"application/json"};}
+async function accountRequest(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:accountHeaders(),body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error||"Something went wrong.");return d;}
+function setAccountMode(mode){accountMode=mode;$("registerTab").className=mode==="register"?"btn primary":"btn secondary";$("loginTab").className=mode==="login"?"btn primary":"btn secondary";$("accountSubmit").textContent=mode==="register"?"Create account":"Log in";$("accountHeading").textContent=mode==="register"?"Create your player account":"Welcome back";$("accountIntro").textContent=mode==="register"?"Save your wins, collect rarities and customise Krill Buddy.":"Log in to load your collection and progress.";$("accountMessage").textContent="";}
+function applyCustomization(user){const dock=$("mascotDock");if(!dock)return;dock.className="mascot-dock";if(user.equippedSkin&&user.equippedSkin!=="default")dock.classList.add("skin-"+user.equippedSkin);if(user.equippedEffect&&user.equippedEffect!=="none")dock.classList.add("effect-"+user.equippedEffect);dock.dataset.accessory=user.equippedAccessory==="crown"?"crown":user.equippedAccessory==="halo"?"halo":"";}
+function renderAccount(user){
+ accountUser=user;$("accountGuest").classList.add("hidden");$("accountProfile").classList.remove("hidden");$("accountHeading").textContent=user.username;$("accountIntro").textContent="Your collection is growing. Keep diving!";$("accountCoins").textContent=user.coins+" COINS";
+ $("statWins").textContent=user.wins;$("statGames").textContent=user.games;$("statCoins").textContent=user.coins;
+ const names=["Common","Uncommon","Rare","Epic","Legendary","Mythic","Eternal","Divine"];const total=names.reduce((n,k)=>n+(Number(user.rarities&&user.rarities[k])||0),0);$("statRarities").textContent=total;
+ $("rarityStats").innerHTML=names.map(k=>'<div class="rarity-stat"><span class="rarity-badge rarity-'+k.toLowerCase()+'">'+k+'</span><strong>'+(Number(user.rarities&&user.rarities[k])||0)+'</strong></div>').join("");
+ const labels={skin:"🎨",effect:"✨",accessory:"👑"};
+ $("shopGrid").innerHTML=cosmeticCatalog.map(item=>{const owned=(user.ownedCosmetics||[]).includes(item.id);const equipped=(item.type==="skin"&&user.equippedSkin===item.value)||(item.type==="effect"&&user.equippedEffect===item.value)||(item.type==="accessory"&&user.equippedAccessory===item.value);return '<div class="shop-item"><div class="shop-icon">'+labels[item.type]+'</div><strong>'+escapeHtml(item.name)+'</strong><p>'+escapeHtml(item.description)+'</p><div class="hint">'+item.price+' coins</div><button class="btn '+(owned?"secondary":"primary")+'" data-cosmetic="'+item.id+'" '+(equipped?"disabled":"")+'>'+(equipped?"Equipped":owned?"Equip":"Buy")+'</button></div>';}).join("");
+ $("shopGrid").querySelectorAll("button[data-cosmetic]").forEach(b=>b.addEventListener("click",()=>cosmeticAction(b.dataset.cosmetic,(user.ownedCosmetics||[]).includes(b.dataset.cosmetic)?"equip":"buy")));
+ $("shopBalance").textContent=user.coins+" COINS";$("equippedSummary").textContent="Skin: "+(user.equippedSkin||"default")+" · Effect: "+(user.equippedEffect||"none")+" · Accessory: "+(user.equippedAccessory||"none");applyCustomization(user);
+}
+async function cosmeticAction(id,action){$("shopMessage").textContent="";try{const d=await accountRequest("/api/cosmetics/"+action,{itemId:id});renderAccount(d.user);$("shopMessage").textContent=action==="buy"?"Purchase complete! Equip it whenever you're ready.":"Cosmetic equipped!";setMascotMood("excited","Looking good! Your Krill Buddy just got an upgrade!");}catch(e){$("shopMessage").textContent=e.message;}}
+async function submitAccount(){ $("accountMessage").textContent="";try{const d=await accountRequest(accountMode==="register"?"/api/register":"/api/login",{username:$("accountUsername").value,password:$("accountPassword").value});authToken=d.token;localStorage.setItem("krillionToken",authToken);localStorage.setItem("krillionUsername",d.user.username);$("hostName").value=d.user.username;$("joinName").value=d.user.username;cosmeticCatalog=(await fetch("/api/status").then(r=>r.json())).cosmetics||[];renderAccount(d.user);socket.auth={token:authToken};if(socket.connected)socket.disconnect();socket.connect();$("accountPassword").value="";setMascotMood("excited","Welcome to the crew! Your progress is now saved.");}catch(e){$("accountMessage").textContent=e.message;}}
+$("registerTab").onclick=()=>setAccountMode("register");$("loginTab").onclick=()=>setAccountMode("login");$("accountSubmit").onclick=submitAccount;
+$("logoutBtn").onclick=async()=>{try{await accountRequest("/api/logout",{});}catch(e){}authToken="";localStorage.removeItem("krillionToken");accountUser=null;socket.auth={};socket.disconnect();socket.connect();$("accountProfile").classList.add("hidden");$("accountGuest").classList.remove("hidden");$("accountCoins").textContent="GUEST MODE";applyCustomization({});};
+(async()=>{try{const status=await fetch("/api/status").then(r=>r.json());cosmeticCatalog=status.cosmetics||[];if(!status.accountsEnabled)$("accountMessage").textContent="Accounts need the site owner to connect the player database.";if(authToken){const d=await accountRequest("/api/me");renderAccount(d.user);}else setAccountMode("register");}catch(e){$("accountMessage").textContent="Account service is currently unavailable.";}})();
 
 function showError(message){ $("homeError").textContent = message || ""; }
 function enterRoom(code,state){
