@@ -47,15 +47,22 @@ const dbReady=(async()=>{
  owned_cosmetics JSONB NOT NULL DEFAULT '[]'::jsonb,equipped_skin TEXT NOT NULL DEFAULT 'default',
  equipped_effect TEXT NOT NULL DEFAULT 'none',equipped_accessory TEXT NOT NULL DEFAULT 'none',created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
  CREATE TABLE IF NOT EXISTS krill_sessions(token_hash TEXT PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES krill_users(id) ON DELETE CASCADE,expires_at TIMESTAMPTZ NOT NULL);`);
+ await pool.query(`ALTER TABLE krill_users ADD COLUMN IF NOT EXISTS rating INTEGER NOT NULL DEFAULT 1000;
+ ALTER TABLE krill_users ADD COLUMN IF NOT EXISTS weekly_games INTEGER NOT NULL DEFAULT 0;
+ ALTER TABLE krill_users ADD COLUMN IF NOT EXISTS week_key TEXT NOT NULL DEFAULT '';
+ CREATE TABLE IF NOT EXISTS krill_rivals(user_id BIGINT REFERENCES krill_users(id) ON DELETE CASCADE, rival_id BIGINT REFERENCES krill_users(id) ON DELETE CASCADE, games INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id,rival_id));`);
  await pool.query("DELETE FROM krill_sessions WHERE expires_at<NOW()");
 })();
 const tokenHash=t=>crypto.createHash("sha256").update(t).digest("hex");
-function safeUser(r){return{id:String(r.id),username:r.username,coins:r.coins,wins:r.wins,games:r.games,rarities:r.rarities,ownedCosmetics:r.owned_cosmetics,equippedSkin:r.equipped_skin,equippedEffect:r.equipped_effect,equippedAccessory:r.equipped_accessory};}
+function weekKey(){const d=new Date();d.setUTCHours(0,0,0,0);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10);}
+function safeUser(r){return{id:String(r.id),username:r.username,coins:r.coins,wins:r.wins,games:r.games,rating:r.rating,weeklyGames:r.week_key===weekKey()?r.weekly_games:0,rarities:r.rarities,ownedCosmetics:r.owned_cosmetics,equippedSkin:r.equipped_skin,equippedEffect:r.equipped_effect,equippedAccessory:r.equipped_accessory};}
 async function accountAuth(req,res,next){try{await dbReady;if(!pool)return res.status(503).json({error:"Account database is not configured yet."});const t=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(!t)return res.status(401).json({error:"Please log in first."});const r=await pool.query("SELECT u.* FROM krill_sessions s JOIN krill_users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[tokenHash(t)]);if(!r.rowCount)return res.status(401).json({error:"Session expired. Please log in again."});req.user=r.rows[0];next();}catch(e){console.error(e);res.status(500).json({error:"Account service error."});}}
 app.use(express.json({limit:"20kb"}));
 app.get("/api/status",(_q,res)=>res.json({accountsEnabled:!!pool,cosmetics}));
 app.post("/api/register",async(req,res)=>{try{await dbReady;if(!pool)return res.status(503).json({error:"Account database is not configured yet."});const username=clean(req.body.username,18),key=username.toLowerCase(),password=String(req.body.password||"");if(!/^[a-zA-Z0-9_]{3,18}$/.test(username))return res.status(400).json({error:"Username must be 3–18 letters, numbers or underscores."});if(password.length<8||password.length>72)return res.status(400).json({error:"Password must be at least 8 characters."});const hash=await bcrypt.hash(password,12);const r=await pool.query("INSERT INTO krill_users(username,username_key,password_hash) VALUES($1,$2,$3) RETURNING *",[username,key,hash]);const token=crypto.randomBytes(32).toString("hex");await pool.query("INSERT INTO krill_sessions(token_hash,user_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 days')",[tokenHash(token),r.rows[0].id]);res.json({ok:true,token,user:safeUser(r.rows[0])});}catch(e){if(e.code==="23505")return res.status(409).json({error:"That username is already taken."});console.error(e);res.status(500).json({error:"Could not create account."});}});
 app.post("/api/login",async(req,res)=>{try{await dbReady;if(!pool)return res.status(503).json({error:"Account database is not configured yet."});const key=String(req.body.username||"").trim().toLowerCase(),r=await pool.query("SELECT * FROM krill_users WHERE username_key=$1",[key]);if(!r.rowCount||!await bcrypt.compare(String(req.body.password||""),r.rows[0].password_hash))return res.status(401).json({error:"Username or password is incorrect."});const token=crypto.randomBytes(32).toString("hex");await pool.query("INSERT INTO krill_sessions(token_hash,user_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 days')",[tokenHash(token),r.rows[0].id]);res.json({ok:true,token,user:safeUser(r.rows[0])});}catch(e){console.error(e);res.status(500).json({error:"Could not log in."});}});
+app.get("/api/leaderboard",async(_req,res)=>{try{await dbReady;if(!pool)return res.status(503).json({error:"Leaderboard unavailable."});const r=await pool.query("SELECT username,rating,wins,games FROM krill_users ORDER BY rating DESC,wins DESC,username LIMIT 50");res.json({players:r.rows});}catch(e){res.status(500).json({error:"Leaderboard unavailable."});}});
+app.get("/api/rivals",accountAuth,async(req,res)=>{try{const r=await pool.query("SELECT u.username,r.games,r.wins FROM krill_rivals r JOIN krill_users u ON u.id=r.rival_id WHERE r.user_id=$1 ORDER BY r.games DESC LIMIT 20",[req.user.id]);res.json({rivals:r.rows});}catch(e){res.status(500).json({error:"Rivalries unavailable."});}});
 app.get("/api/me",accountAuth,async(req,res)=>res.json({user:safeUser(req.user),cosmetics}));
 app.post("/api/logout",accountAuth,async(req,res)=>{const t=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");await pool.query("DELETE FROM krill_sessions WHERE token_hash=$1",[tokenHash(t)]);res.json({ok:true});});
 app.post("/api/cosmetics/buy",accountAuth,async(req,res)=>{const item=cosmetics.find(c=>c.id===req.body.itemId);if(!item)return res.status(404).json({error:"Cosmetic not found."});const c=await pool.connect();try{await c.query("BEGIN");const r=await c.query("SELECT coins,owned_cosmetics FROM krill_users WHERE id=$1 FOR UPDATE",[req.user.id]);if(r.rows[0].owned_cosmetics.includes(item.id)){await c.query("ROLLBACK");return res.status(409).json({error:"You already own this item."});}if(r.rows[0].coins<item.price){await c.query("ROLLBACK");return res.status(400).json({error:"Not enough coins yet."});}await c.query("UPDATE krill_users SET coins=coins-$1,owned_cosmetics=owned_cosmetics||$2::jsonb WHERE id=$3",[item.price,JSON.stringify([item.id]),req.user.id]);await c.query("COMMIT");const u=await pool.query("SELECT * FROM krill_users WHERE id=$1",[req.user.id]);res.json({ok:true,user:safeUser(u.rows[0])});}catch(e){await c.query("ROLLBACK");console.error(e);res.status(500).json({error:"Purchase failed."});}finally{c.release();}});
@@ -370,7 +377,7 @@ function publicRoom(room) {
     code: room.code, hostId: room.hostId, phase: room.phase, solo: !!room.solo,
     round: room.roundIndex + 1, totalRounds: room.totalRounds,
     roundDurationSeconds: room.roundDurationSeconds,
-    question: room.question, endsAt: room.endsAt, modifier: room.modifier||"classic", daily: !!room.daily, matchId: room.matchId||0,
+    question: room.question, endsAt: room.endsAt, modifier: room.modifier||"classic", mode:room.mode||"classic", votes:room.phase==="results"?Object.fromEntries(room.players.map(p=>[p.id,(room.votes?.[p.id]||[]).length])):{}, daily: !!room.daily, matchId: room.matchId||0,
     players: room.players.map(p => ({
       id: p.id, name: p.name, score: p.score, streak: p.streak||0, bonus: room.phase==="results"?(p.bonus||0):0,
       submitted: !!p.answer, answer: room.phase === "results" ? p.answer : undefined,
@@ -480,7 +487,11 @@ async function persistMatch(room){
  if(!pool||room.statsSaved)return;room.statsSaved=true;
  const high=Math.max(...room.players.map(p=>p.score));
  for(const p of room.players){if(!p.userId)continue;const won=!room.solo&&p.score===high;const counts={};for(const h of p.history||[])counts[h.rarity]=(counts[h.rarity]||0)+1;
- try{await pool.query("UPDATE krill_users SET games=games+1,wins=wins+$1,coins=coins+$2 WHERE id=$3",[won?1:0,won?100:0,p.userId]);
+ try{
+ const opponents=room.players.filter(x=>x.userId&&x.userId!==p.userId);
+ const ratingDelta=room.mode==="ranked"&&opponents.length?Math.round(24*opponents.reduce((n,x)=>n+(p.score>x.score?1:p.score===x.score?0:-1),0)/opponents.length):0;
+ await pool.query("UPDATE krill_users SET games=games+1,wins=wins+$1,coins=coins+$2+CASE WHEN week_key<>$4 THEN 0 WHEN weekly_games=4 THEN 250 ELSE 0 END,rating=GREATEST(0,rating+$5),weekly_games=CASE WHEN week_key=$4 THEN weekly_games+1 ELSE 1 END,week_key=$4 WHERE id=$3",[won?1:0,won?100:0,p.userId,weekKey(),ratingDelta]);
+ for(const x of new Map(opponents.map(x=>[x.userId,x])).values())await pool.query("INSERT INTO krill_rivals(user_id,rival_id,games,wins) VALUES($1,$2,1,$3) ON CONFLICT(user_id,rival_id) DO UPDATE SET games=krill_rivals.games+1,wins=krill_rivals.wins+EXCLUDED.wins",[p.userId,x.userId,p.score>x.score?1:0]);
   for(const [rarity,count] of Object.entries(counts))await pool.query("UPDATE krill_users SET rarities=jsonb_set(rarities,ARRAY[$1],to_jsonb(COALESCE((rarities->>$1)::int,0)+$2),true) WHERE id=$3",[rarity,count,p.userId]);
  }catch(e){console.error("Could not save player progression:",e);}}
 }
@@ -496,13 +507,15 @@ function startRound(room) {
     return;
   }
   room.phase = "playing";
-  room.modifier = room.roundIndex===room.totalRounds-1&&room.totalRounds>1?"double":room.roundIndex%3===2?"unique":"classic";
+  room.votes={};
+  room.modifier = room.mode==="party"&&room.roundIndex%4===1?"speed":room.roundIndex===room.totalRounds-1&&room.totalRounds>1?"double":room.roundIndex%3===2?"unique":"classic";
   room.question = room.questionDeck[room.roundIndex];
-  room.endsAt = Date.now() + room.roundDurationSeconds * 1000;
+  const duration=room.modifier==="speed"?Math.min(15,room.roundDurationSeconds):room.roundDurationSeconds;
+  room.endsAt = Date.now() + duration * 1000;
   room.players.forEach(p => { p.answer = ""; p.roundPoints = 0; });
   emitRoom(room);
   clearTimeout(room.timer);
-  room.timer = setTimeout(() => finishRound(room), room.roundDurationSeconds * 1000);
+  room.timer = setTimeout(() => finishRound(room), duration * 1000);
 }
 io.use(async(socket,next)=>{try{await dbReady;const t=socket.handshake.auth?.token;if(t&&pool){const r=await pool.query("SELECT id,username FROM krill_users WHERE id=(SELECT user_id FROM krill_sessions WHERE token_hash=$1 AND expires_at>NOW())",[tokenHash(t)]);if(r.rowCount){socket.userId=String(r.rows[0].id);socket.username=r.rows[0].username;}}next();}catch(e){next(e);}});
 io.on("connection", socket => {
@@ -551,14 +564,14 @@ io.on("connection", socket => {
     emitRoom(room);
   });
 
-  socket.on("room:settings", ({ code: roomCode, totalRounds, roundDurationSeconds } = {}, cb = () => {}) => {
+  socket.on("room:settings", ({ code: roomCode, totalRounds, roundDurationSeconds, mode } = {}, cb = () => {}) => {
     const room = rooms.get(clean(roomCode, 6).toUpperCase());
     if (!room) return cb?.({ ok: false, error: "Room not found." });
     if (room.hostId !== socket.id) return cb?.({ ok: false, error: "Only the host can change settings." });
     if (room.phase !== "lobby" || room.daily) return cb?.({ ok: false, error: "Settings are locked for this challenge." });
     const rounds=Number(totalRounds), seconds=Number(roundDurationSeconds);
     if (!Number.isInteger(rounds)||rounds<MIN_ROUNDS||rounds>MAX_ROUNDS||!Number.isInteger(seconds)||seconds<MIN_ROUND_SECONDS||seconds>MAX_ROUND_SECONDS) return cb?.({ok:false,error:"Choose 1–50 questions and 15–180 seconds per question."});
-    room.totalRounds=rounds; room.roundDurationSeconds=seconds; room.questionDeck=shuffle([...QUESTIONS]).slice(0,rounds);
+    room.mode=["classic","party","ranked"].includes(mode)?mode:"classic"; room.totalRounds=rounds; room.roundDurationSeconds=seconds; room.questionDeck=shuffle([...QUESTIONS]).slice(0,rounds);
     cb?.({ok:true}); emitRoom(room);
   });
 
@@ -567,6 +580,7 @@ io.on("connection", socket => {
     if (!room) return cb?.({ ok: false, error: "Room not found." });
     if (room.hostId !== socket.id) return cb?.({ ok: false, error: "Only the host can start." });
     if (room.saving || !["lobby","finished"].includes(room.phase) || (!room.solo && room.players.length < 2)) return cb?.({ ok: false, error: "You need at least 2 players in the lobby." });
+    if(room.mode==="ranked"&&(room.solo||room.players.some(p=>!p.userId)||new Set(room.players.map(p=>p.userId)).size!==room.players.length))return cb?.({ok:false,error:"Ranked requires distinct signed-in players."});
     room.roundIndex = -1;
     room.statsSaved = false;
     room.matchId=(room.matchId||0)+1;
@@ -590,6 +604,13 @@ io.on("connection", socket => {
     if (room.solo || room.players.every(p => p.answer)) finishRound(room);
   });
 
+  socket.on("answer:challenge",({code:roomCode,target}={},cb=()=>{})=>{
+    const room=rooms.get(clean(roomCode,6).toUpperCase());
+    if(!room||room.phase!=="results"||!room.players.some(p=>p.id===socket.id)||target===socket.id||!room.players.some(p=>p.id===target&&p.answer))return cb({ok:false,error:"Challenge unavailable."});
+    room.votes ||= {}; const voters=room.votes[target] ||= [];
+    if(voters.includes(socket.id))return cb({ok:false,error:"Already challenged."});
+    voters.push(socket.id);emitRoom(room);cb({ok:true});
+  });
   socket.on("game:next", ({ code: roomCode } = {}, cb = () => {}) => {
     const room = rooms.get(clean(roomCode, 6).toUpperCase());
     if (!room) return cb?.({ ok: false, error: "Room not found." });
