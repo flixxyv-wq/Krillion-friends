@@ -253,7 +253,7 @@ html[data-theme] :is(.panel,.admin-panel,.admin-card,.player,.score-row,.shop-it
 .hero{animation:premiumIn 1s ease both}.home-grid,.dive-banner{animation:premiumIn .9s .15s both}@keyframes premiumIn{from{opacity:0;transform:translateY(18px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}.hero h1 span{background-size:200% auto;animation:heroShine 5s linear infinite}@keyframes heroShine{to{background-position:200% center}}
 .premium-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.premium-nav .btn{flex:1}.progress-card{border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;background:var(--bg)}.progress-card h3{margin:0 0 10px}.achievement-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.achievement{padding:10px;border:1px solid var(--line);border-radius:10px;font-size:12px}.achievement.locked{opacity:.48}.achievement strong{display:block;color:var(--cyan)}.question.round-enter{animation:premiumIn .6s ease both}.crew-chip.locked{animation:lockPulse .45s ease}@keyframes lockPulse{50%{box-shadow:0 0 15px var(--cyan)}}.challenge-btn{font-size:11px;padding:7px;margin-top:7px}.evolution-badge{color:var(--gold);font-weight:700}.leader-table{max-height:360px;overflow:auto}.leader-table .score-row{margin:5px 0}
 @media(prefers-reduced-motion:reduce){.ocean-motion,.hero,.hero h1 span,.home-grid,.dive-banner,.question.round-enter,.crew-chip.locked{animation:none!important}.ocean-motion{display:none}}
-</style>
+#mascotDock[data-evolution="Reef Explorer"] .krill-mascot{outline:1px solid #64f5dc55;border-radius:50%}#mascotDock[data-evolution="Deep Guardian"] .krill-mascot{outline:2px solid #b994ff88;border-radius:50%;box-shadow:0 0 24px #b994ff44}#mascotDock[data-evolution="Abyssal Leviathan"] .krill-mascot{outline:2px solid #ffd77a;border-radius:50%;box-shadow:0 0 35px #ffd77a88}.ocean-motion{z-index:0}.shell{position:relative;z-index:1}</style>
 </head>
 <body><div class="ocean-motion" id="oceanMotion" aria-hidden="true"></div>
 <div class="shell">
@@ -323,7 +323,7 @@ html[data-theme] :is(.panel,.admin-panel,.admin-card,.player,.score-row,.shop-it
   <div class="gamebar"><span id="roundLabel">ROUND 1 / 5</span><span id="timer" class="timer">45s remaining</span></div>
   <div class="dive-progress"><i id="diveProgress"></i></div><div id="roundModifier" class="round-modifier"></div><div id="liveCrew" class="live-crew"></div><div class="question" id="question">Name something...</div>
   <div id="answerArea"><div class="answer-row"><input id="answerInput" class="field" maxlength="60" placeholder="Your rarest answer..." autocomplete="off"><button id="submitBtn" class="btn primary">Lock it in</button></div><div id="answerStatus" class="status">One answer per round. Make it count.</div></div>
-  <div id="resultsArea" class="hidden"><div class="eyebrow">ROUND REVEAL</div><div id="roundScores" class="score-list"></div><button id="shareResult" class="btn secondary wide hidden">Share my results ↗</button><button id="rematchBtn" class="btn primary wide hidden">Dive again ↻</button><button id="nextBtn" class="btn primary wide hidden">Next round →</button><div id="waitingHost" class="hint">Waiting for the host to start the next round...</div></div>
+  <div id="resultsArea" class="hidden"><div class="eyebrow">ROUND REVEAL</div><div class="hint">With 3+ players, a majority of other players can reject an answer before the next round.</div><div id="roundScores" class="score-list"></div><button id="shareResult" class="btn secondary wide hidden">Share my results ↗</button><button id="rematchBtn" class="btn primary wide hidden">Dive again ↻</button><button id="nextBtn" class="btn primary wide hidden">Next round →</button><div id="waitingHost" class="hint">Waiting for the host to start the next round...</div></div>
  </div>
  <button id="leaveBtn" class="btn secondary" style="margin-top:14px">Leave room</button>
 </section>
@@ -572,7 +572,7 @@ $("leaveBtn").onclick=()=>{location.reload();};
 socket.on("room:update",state=>{if(roomCode===state.code)render(state);});
 socket.on("disconnect",()=>{if(roomCode)$("roomSub").textContent="Connection lost. Reconnecting…";});
 
-let lastAnimKey="",audioCtx=null,soundOn=false;
+var lastAnimKey="",audioCtx=null,soundOn=false;
 function playTone(freq,duration){if(!soundOn||!audioCtx)return;try{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.setValueAtTime(freq,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(freq*1.5,audioCtx.currentTime+duration);g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.07,audioCtx.currentTime+.04);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration);}catch(e){}}
 $("soundToggle").onclick=async()=>{soundOn=!soundOn;if(soundOn){try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();await audioCtx.resume();playTone(330,.4);}catch(e){soundOn=false;}}$("soundToggle").textContent="Sound: "+(soundOn?"on":"off");};
 function rankName(r){return r>=1800?"Abyssal":r>=1550?"Diamond":r>=1350?"Platinum":r>=1150?"Gold":r>=1000?"Silver":"Bronze";}
