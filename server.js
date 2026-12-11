@@ -164,7 +164,7 @@ io.on("connection", socket => {
     if (room.players.some(p => p.name.toLocaleLowerCase() === playerName.toLocaleLowerCase())) {
       return cb({ ok: false, error: "That username is already taken in this room. Choose another." });
     }
-    const player = { id: socket.id, name: playerName, score: 0, answer: "", roundPoints: 0 };
+    const player = { id: socket.id, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
     room.players.push(player);
     socket.join(roomCode);
     cb({ ok: true, code: roomCode, state: publicRoom(room) });
