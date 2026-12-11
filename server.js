@@ -616,6 +616,7 @@ io.on("connection", socket => {
     if (!room) return cb?.({ ok: false, error: "Room not found." });
     if (room.hostId !== socket.id) return cb?.({ ok: false, error: "Only the host can continue." });
     if (room.phase !== "results") return cb?.({ ok: false, error: "The round has not finished." });
+    for(const p of room.players){const votes=(room.votes?.[p.id]||[]).filter(id=>room.players.some(x=>x.id===id)).length;if(room.players.length>=3&&votes>(room.players.length-1)/2&&p.roundPoints>0){p.score-=p.roundPoints;p.roundPoints=0;p.streak=0;const h=p.history[p.history.length-1];if(h){h.points=0;h.rarity="Common";h.challenged=true;}}}
     clearTimeout(room.timer);
     startRound(room);
     cb?.({ ok: true });
