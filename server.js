@@ -27,7 +27,16 @@ const cosmetics = [
  {id:"effect-flare",name:"Star Flare",type:"effect",price:400,description:"A bright sparkling aura.",value:"flare"},
  {id:"effect-prism",name:"Prismatic Burst",type:"effect",price:700,description:"A shifting rainbow glow.",value:"prism"},
  {id:"accessory-crown",name:"Mini Crown",type:"accessory",price:300,description:"A tiny crown for Krill Buddy.",value:"crown"},
- {id:"accessory-halo",name:"Diver Halo",type:"accessory",price:450,description:"A floating halo.",value:"halo"}
+ {id:"accessory-halo",name:"Diver Halo",type:"accessory",price:450,description:"A floating halo.",value:"halo"},
+ {"id":"skin-ember","name":"Ember Krill","type":"skin","price":350,"description":"Crimson volcanic shell.","value":"ember"},
+ {"id":"skin-ghost","name":"Ghost Krill","type":"skin","price":450,"description":"Pale spectral shell.","value":"ghost"},
+ {"id":"skin-neon","name":"Neon Reef","type":"skin","price":600,"description":"Electric green shell.","value":"neon"},
+ {"id":"effect-storm","name":"Storm Aura","type":"effect","price":500,"description":"Pulsing electric blue glow.","value":"storm"},
+ {"id":"effect-inferno","name":"Inferno Aura","type":"effect","price":650,"description":"Pulsing fiery glow.","value":"inferno"},
+ {"id":"effect-cosmic","name":"Cosmic Aura","type":"effect","price":900,"description":"Shifting violet glow.","value":"cosmic"},
+ {"id":"accessory-pirate","name":"Pirate Hat","type":"accessory","price":250,"description":"A pirate emblem.","value":"pirate"},
+ {"id":"accessory-star","name":"Sea Star","type":"accessory","price":350,"description":"A shining star.","value":"star"},
+ {"id":"accessory-diamond","name":"Diamond","type":"accessory","price":800,"description":"A sparkling diamond.","value":"diamond"}
 ];
 const dbReady=(async()=>{
  if(!pool)return;
@@ -424,11 +433,13 @@ app.post("/api/admin/event",adminAuth,async(req,res)=>{
  const room=adminSocket?[...rooms.values()].find(r=>r.players.some(p=>p.id===adminSocket.id)):null;
  if(!room)return res.status(409).json({error:"Join a game room first to trigger room events."});
  if(event==="rarest-answer"){
-  if(room.phase!=="results")return res.status(409).json({error:"Finish the current round first. The rarest answer is revealed on the results screen."});
-  const winner=[...room.players].filter(p=>p.answer).sort((a,b)=>(b.roundPoints||0)-(a.roundPoints||0)||String(b.answer).length-String(a.answer).length)[0];
-  if(!winner)return res.status(409).json({error:"There are no submitted answers in this round."});
-  io.to(room.code).emit("admin:rarity",{rarity:winner.rarity||"Common",answer:winner.answer,points:winner.roundPoints||0,adminTriggered:true,eyebrow:"RAREST ANSWER IN THE ABYSS"});
-  return res.json({ok:true,message:"The rarest answer has surfaced."});
+  if(!["playing","results"].includes(room.phase))return res.status(409).json({error:"Start a question first."});
+  const ranked=room.players.filter(p=>p.answer).map(p=>({answer:p.answer,...scoreAnswer(p.answer,room.players)})).sort((a,b)=>b.points-a.points||b.answer.length-a.answer.length);
+  const winner=ranked[0];
+  if(!winner)return res.status(409).json({error:"No answers submitted for this question yet."});
+  const payload={rarity:winner.name,answer:winner.answer,points:winner.points,adminTriggered:true,eyebrow:room.phase==="playing"?"BEST ANSWER SO FAR · PROVISIONAL":"BEST ANSWER THIS ROUND"};
+  if(room.phase==="playing")adminSocket.emit("admin:rarity",payload);else io.to(room.code).emit("admin:rarity",payload);
+  return res.json({ok:true,message:room.phase==="playing"?"Best submitted answer revealed privately. Scores may change.":"Best answer revealed to the room."});
  }
  const events={
   kraken:{type:"kraken",title:"THE KRAKEN HAS AWAKENED",subtitle:"Something enormous is moving beneath the surface...",icon:"🐙"},
