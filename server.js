@@ -79,12 +79,13 @@ function adminAuth(req,res,next){
  });
 }
 app.get("/api/admin/me",adminAuth,(_req,res)=>res.json({ok:true,isAdmin:true}));
-app.get("/api/admin/users",adminAuth,async(_req,res)=>{
+app.get("/api/admin/users",adminAuth,async(req,res)=>{try{
  const r=await pool.query("SELECT id,username,coins,wins,games,owned_cosmetics FROM krill_users ORDER BY username_key LIMIT 250");
  const ownerSockets=[...io.sockets.sockets.values()].filter(sock=>sock.userId===String(req.user.id));
  const ids=new Set(ownerSockets.map(sock=>sock.id));
  const guests=[...rooms.values()].filter(room=>room.players.some(p=>ids.has(p.id))).flatMap(room=>room.players.filter(p=>!p.userId).map(p=>({id:p.id,username:p.name||p.username||"Guest",guest:true,target:"guest:"+p.id})));
  res.json({users:r.rows.map(u=>({id:String(u.id),username:u.username,coins:u.coins,wins:u.wins,games:u.games,ownedCosmetics:u.owned_cosmetics})),guests});
+}catch(e){console.error("Admin player list:",e);res.status(500).json({error:"Could not load player list."});}
 });
 app.post("/api/admin/coins",adminAuth,async(req,res)=>{
  const username=String(req.body.username||"").trim().toLowerCase(),amount=Number(req.body.amount),mode=req.body.mode;
