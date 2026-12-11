@@ -370,9 +370,9 @@ function publicRoom(room) {
     code: room.code, hostId: room.hostId, phase: room.phase, solo: !!room.solo,
     round: room.roundIndex + 1, totalRounds: room.totalRounds,
     roundDurationSeconds: room.roundDurationSeconds,
-    question: room.question, endsAt: room.endsAt,
+    question: room.question, endsAt: room.endsAt, modifier: room.modifier||"classic", daily: !!room.daily, matchId: room.matchId||0,
     players: room.players.map(p => ({
-      id: p.id, name: p.name, score: p.score,
+      id: p.id, name: p.name, score: p.score, streak: p.streak||0, bonus: room.phase==="results"?(p.bonus||0):0,
       submitted: !!p.answer, answer: room.phase === "results" ? p.answer : undefined,
       roundPoints: room.phase === "results" ? (p.roundPoints || 0) : undefined,
       rarity: room.phase === "results" ? (p.rarity || "Common") : undefined,
@@ -419,11 +419,13 @@ function scoreAnswer(answer, players) {
   if (!key) return { ...RARITY_TIERS[0], points: 0 };
   const duplicates = Math.max(0, players.filter(p => p.answer && norm(p.answer) === key).length - 1);
   const words = key.split(" ").filter(Boolean);
-  let specificity = Math.max(0, words.length - 1);
+  let specificity = Math.min(2, Math.max(0, new Set(words).size - 1));
   if (key.length >= 9) specificity++;
   if (key.length >= 15) specificity++;
-  if (key.length >= 23) specificity++;
-  specificity += duplicates === 0 ? 1 : -2;
+  if (key.length >= 23 && words.length<=4) specificity++;
+  specificity += duplicates === 0 ? 1 : -3;
+  if(words.length>5 || new Set(words).size<words.length) specificity=Math.min(specificity,1);
+  if(!/[a-z]/.test(key)) specificity=0;
   const index = Math.max(0, Math.min(RARITY_TIERS.length - 1, specificity));
   return { ...RARITY_TIERS[index] };
 }
@@ -464,7 +466,9 @@ function finishRound(room) {
   for (const p of room.players) {
     const rarity = scoreAnswer(p.answer, room.players);
     p.rarity = rarity.name;
-    p.roundPoints = rarity.points;
+    p.streak = rarity.points>=35 ? (p.streak||0)+1 : 0;
+    p.bonus = rarity.points ? (room.modifier==="double"?rarity.points:room.modifier==="unique"&&room.players.filter(x=>norm(x.answer)===norm(p.answer)).length===1?25:0)+Math.min(30,Math.max(0,p.streak-1)*10):0;
+    p.roundPoints = rarity.points+p.bonus;
     p.score += p.roundPoints;
     p.history = p.history || [];
     p.history.push({ question: room.question, answer: p.answer || "No answer", rarity: p.rarity, points: p.roundPoints });
@@ -492,6 +496,7 @@ function startRound(room) {
     return;
   }
   room.phase = "playing";
+  room.modifier = room.roundIndex===room.totalRounds-1&&room.totalRounds>1?"double":room.roundIndex%3===2?"unique":"classic";
   room.question = room.questionDeck[room.roundIndex];
   room.endsAt = Date.now() + room.roundDurationSeconds * 1000;
   room.players.forEach(p => { p.answer = ""; p.roundPoints = 0; });
@@ -518,7 +523,7 @@ io.on("connection", socket => {
   });
 
 
-  socket.on("solo:create", ({ name, totalRounds, roundDurationSeconds } = {}, cb = () => {}) => {
+  socket.on("solo:create", ({ name, totalRounds, roundDurationSeconds, daily } = {}, cb = () => {}) => {
     const playerName = socket.username || clean(name, 18) || "Player";
     const rounds = Math.max(1, Math.min(50, Number(totalRounds) || DEFAULT_ROUNDS));
     const seconds = Math.max(15, Math.min(180, Number(roundDurationSeconds) || DEFAULT_ROUND_SECONDS));
@@ -526,7 +531,7 @@ io.on("connection", socket => {
     const player = { id: socket.id, userId: socket.userId || null, name: playerName, score: 0, answer: "", roundPoints: 0, history: [] };
     const room = { code: roomCode, hostId: socket.id, players: [player], phase: "lobby", roundIndex: -1, question: "", endsAt: null,
       totalRounds: rounds, roundDurationSeconds: seconds, questionDeck: shuffle([...QUESTIONS]).slice(0, rounds), timer: null, solo: true };
-    rooms.set(roomCode, room); socket.join(roomCode);
+    room.daily=!!daily; rooms.set(roomCode, room); socket.join(roomCode);
     cb({ ok: true, code: roomCode, state: publicRoom(room) }); emitRoom(room);
   });
   socket.on("room:join", ({ code: rawCode, name } = {}, cb = () => {}) => {
@@ -535,7 +540,7 @@ io.on("connection", socket => {
     if (!room) return cb({ ok: false, error: "Room not found. Check the code and try again." });
     if (room.phase !== "lobby") return cb({ ok: false, error: "This game has already started." });
     if (room.players.length >= MAX_PLAYERS) return cb({ ok: false, error: "This room is full (8 players maximum)." });
-    const playerName = clean(name, 18) || "Player";
+    const playerName = socket.username || clean(name, 18) || "Player";
     if (room.players.some(p => p.name.toLocaleLowerCase() === playerName.toLocaleLowerCase())) {
       return cb({ ok: false, error: "That username is already taken in this room. Choose another." });
     }
@@ -561,11 +566,12 @@ io.on("connection", socket => {
     const room = rooms.get(clean(roomCode, 6).toUpperCase());
     if (!room) return cb?.({ ok: false, error: "Room not found." });
     if (room.hostId !== socket.id) return cb?.({ ok: false, error: "Only the host can start." });
-    if (room.phase !== "lobby" || (!room.solo && room.players.length < 2)) return cb?.({ ok: false, error: "You need at least 2 players in the lobby." });
+    if (!["lobby","finished"].includes(room.phase) || (!room.solo && room.players.length < 2)) return cb?.({ ok: false, error: "You need at least 2 players in the lobby." });
     room.roundIndex = -1;
     room.statsSaved = false;
-    room.questionDeck = shuffle([...QUESTIONS]).slice(0, room.totalRounds);
-    room.players.forEach(p => { p.score = 0; p.history = []; });
+    room.matchId=(room.matchId||0)+1;
+    room.questionDeck = room.daily ? [...QUESTIONS].sort((a,b)=>crypto.createHash("sha256").update(new Date().toISOString().slice(0,10)+a).digest("hex").localeCompare(crypto.createHash("sha256").update(new Date().toISOString().slice(0,10)+b).digest("hex"))).slice(0,room.totalRounds) : shuffle([...QUESTIONS]).slice(0, room.totalRounds);
+    room.players.forEach(p => { p.score = 0; p.history = []; p.streak=0; p.bonus=0; });
     startRound(room);
     cb?.({ ok: true });
   });
@@ -576,7 +582,7 @@ io.on("connection", socket => {
     const player = room.players.find(p => p.id === socket.id);
     const value = clean(answer, 60);
     if (!player) return cb?.({ ok: false, error: "You are not in this room." });
-    if (!value) return cb?.({ ok: false, error: "Type an answer first." });
+    if (!norm(value) || !/[a-z]/i.test(norm(value))) return cb?.({ ok: false, error: "Type a meaningful answer first." });
     if (player.answer) return cb?.({ ok: false, error: "Your answer is locked in." });
     player.answer = value;
     cb?.({ ok: true });
