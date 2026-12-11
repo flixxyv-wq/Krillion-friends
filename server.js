@@ -91,7 +91,6 @@ app.post("/api/admin/rarity",adminAuth,async(req,res)=>{
  const username=String(req.body.username||"").trim().toLowerCase(),rarity=String(req.body.rarity||"");
  const valid=["Common","Uncommon","Rare","Epic","Legendary","Mythic","Eternal","Divine"];
  if(!username||!valid.includes(rarity))return res.status(400).json({error:"Choose a player and a valid rarity."});
- if(username===req.user.username_key)return res.status(400).json({error:"Rarity triggers are for opponents, not your own account."});
  const target=await pool.query("SELECT id,username FROM krill_users WHERE username_key=$1",[username]);
  if(!target.rowCount)return res.status(404).json({error:"Player account not found."});
  const sockets=[...io.sockets.sockets.values()].filter(sock=>sock.userId===String(target.rows[0].id));
